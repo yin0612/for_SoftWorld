@@ -78,3 +78,61 @@ test('exact same-day syndicated headlines group without merging products, market
     assert.equal(rows.length,3); assert.equal(rows[0].relatedReports.length,1); assert.equal(rows[0].sourceKind,'official_rss');
     assert.ok(rows[0].ruleIds.includes('industry-game-instant'));
 });
+
+test('weekly selections cover the proposal examples and keep routine coverage in all news', () => {
+    const context = vm.createContext({ document: { addEventListener() {} }, window: { GamingMonitoring: gaming }, console });
+    vm.runInContext(fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8'), context);
+    const expected = [
+        ['《瑪奇Mobile》開放事前預約，確定台港澳上市日', 'release', 'date'],
+        ['《仙劍奇俠傳四：重製版》公布中國上市日及預購成績', 'release', 'date'],
+        ['Google Play 調整平台服務費與支付處理費', 'industry', 'policy'],
+        ['《Candy Crush Saga》累計內購消費額突破 150 億美元', 'industry', 'market'],
+        ['《PUBG》之父工作室破產，新作停止更新', 'industry', 'corporate']
+    ];
+    for (const [title, section, stage] of expected) {
+        const article = { title, date: '2026-12-07', sourceKind: 'google_news_rss' };
+        assert.equal(context.isGamingMonitoringArticle(article), true, title);
+        assert.equal(gaming.weeklyEvent(article)?.section, section, title);
+        assert.equal(gaming.weeklyEvent(article)?.stage, stage, title);
+    }
+    assert.equal(gaming.weeklyEvent({ title: expected[3][0] }).verifyFigures, true);
+    assert.ok(!gaming.classify({ title: expected[4][0] }).events.includes('announce'));
+    for (const title of ['《絕區零》快閃活動、周邊公開', '皮克敏攻略', 'Steam 特價']) {
+        const article = { title, ruleIds: ['mobile-game-watchlist'] };
+        assert.equal(gaming.weeklyEvent(article), null, title);
+        assert.equal(context.isGamingMonitoringArticle(article), true, title);
+        assert.ok(!gaming.classify(article).events.includes('announce'), title);
+    }
+    assert.equal(context.isGamingMonitoringArticle({ title: '意藍新增產業商情資料庫', ruleIds: ['softworld-brand'] }), false);
+});
+
+test('weekly selection distinguishes scheduled releases, promotional leads and business exceptions', () => {
+    const article = (title, excerpt = '') => ({ title, excerpt, date: '2026-12-03', sourceKind: 'official_rss', ruleIds: ['industry-game-release'] });
+    for (const row of [
+        article('《藍色星原：旅謠》上線紀念慶典 12/12 登場', '遊戲於 11 月 26 日正式上市。'),
+        article('《釣魚發燒友》推出全新挑戰玩法', '遊戲正式推出全新挑戰玩法。'),
+        article('宏碁遊戲-創自結10月合併虧損500萬元'),
+        article('版号发放持续放量，游戏ETF早盘逆势上行'),
+        article('《無職轉生》角色再現 Cosplay 大賞正式開放報名')
+    ]) assert.equal(gaming.weeklyEvent(row), null, row.title);
+    assert.equal(gaming.weeklyEvent(article('遊戲《食魂徒：青之聖殤》12 月 10 日全球同步發售')).stage, 'date');
+    assert.equal(gaming.weeklyEvent(article('智冠發布例行財報', '智冠宣布事業重整，將成立新子公司。')).stage, 'corporate');
+    assert.equal(gaming.weeklyEvent(article('《Candy Crush Saga》聯名活動公開', '遊戲同期簽署獨家 IP 授權交易。')).stage, 'rights');
+});
+
+test('one event groups differently worded reports and prefers the official source', () => {
+    const article = (title, date, source, sourceKind, path) => ({ title, date, source, sourceKind, url: 'https://example.test/' + path });
+    const rows = [
+        article('《Mabinogi Mobile》正式上線', '2026-12-05', '媒體甲', 'google_news_rss', 'wire'),
+        article('《瑪奇Mobile》台港澳正式上市', '2026-12-05', '瑪奇Mobile', 'official_rss', 'original'),
+        article('《瑪奇Mobile》台港澳開放事前預約', '2026-12-03', '媒體乙', 'official_rss', 'preorder'),
+        article('《瑪奇Mobile》日本正式上線', '2026-12-06', '媒體丙', 'official_rss', 'japan')
+    ];
+    const events = gaming.weeklyEvents(rows);
+    assert.equal(events.length, 4, 'an unspecified market cannot join two competing regional events');
+    const [local] = gaming.weeklyEvents(rows.slice(0, 3)).filter(row => row.event.stage === 'launch');
+    assert.equal(local.url, 'https://example.test/original');
+    assert.deepEqual(local.relatedReports.map(report => report.url), ['https://example.test/wire']);
+    assert.equal(local.date, '2026-12-05');
+    assert.deepEqual(gaming.weeklyEvents(rows.slice(0, 3)).map(row => row.event.stage), ['launch', 'preorder']);
+});

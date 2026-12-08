@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="css/index.css?v=20260929_06">
     <link rel="stylesheet" href="css/components.css?v=20261005_02">
     <link rel="stylesheet" href="css/animations.css?v=20260929_01">
-    <link rel="stylesheet" href="css/enhancements.css?v=20261109_02">
+    <link rel="stylesheet" href="css/enhancements.css?v=20261207_01">
 
     <!-- Favicon -->
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📡</text></svg>">
@@ -372,60 +372,73 @@
     ====================================== -->
     <section class="section" id="gaming">
         <div class="container">
-            <div class="section-header animate-on-scroll">
-                <span class="section-tag">GAMING INDUSTRY MONITORING</span>
+            <header class="section-header gaming-page-header">
                 <h2 class="section-title">遊戲產業<span class="text-gradient">真實新聞監測</span></h2>
-                <details class="section-context-details">
-                    <summary class="section-context-toggle">本頁監測說明</summary>
-                    <p class="section-subtitle section-context-content">聚焦智冠集團與旗下遊戲、國內外遊戲競業、高營收手遊與重點手遊，以及主機、PC、遊戲平台、電競技術與中國遊戲版號審批。僅呈現近一個月、命中遊戲核心規則且附原文連結的官方 RSS 或 Google News RSS 聚合新聞。</p>
+            </header>
+
+            <div class="gaming-search">
+                <label>起始日期 <input class="filter-input" id="gamingDateFrom" type="date"></label>
+                <label>結束日期 <input class="filter-input" id="gamingDateTo" type="date"></label>
+                <label>搜尋新聞 <input class="filter-input" id="gamingKeywordFilter" type="search" placeholder="標題、摘要、來源或命中詞"></label>
+                <button class="btn btn-secondary btn-sm" type="button" id="gamingViewToggle" aria-controls="gamingAllNews" aria-expanded="false">查看全部新聞</button>
+            </div>
+            <p class="gaming-update-status" id="gamingMonitoringSummary" role="status">正在讀取遊戲產業新聞</p>
+
+            <div id="gamingWeekly">
+                <section class="gaming-weekly-section" data-gaming-section="release" aria-labelledby="gamingReleaseTitle">
+                    <h3 class="gaming-list-heading" id="gamingReleaseTitle">市場新遊動態 <span aria-live="polite"></span></h3>
+                    <ul class="gaming-news-list" id="gamingReleaseList" role="list"></ul>
+                    <p class="gaming-empty" hidden>本期暫無符合選題的新聞</p>
+                    <button class="btn btn-ghost btn-sm gaming-more-events" type="button" aria-controls="gamingReleaseList" aria-expanded="false" hidden>展開更多</button>
+                </section>
+                <section class="gaming-weekly-section" data-gaming-section="industry" aria-labelledby="gamingIndustryTitle">
+                    <h3 class="gaming-list-heading" id="gamingIndustryTitle">遊戲產業動態 <span aria-live="polite"></span></h3>
+                    <ul class="gaming-news-list" id="gamingIndustryList" role="list"></ul>
+                    <p class="gaming-empty" hidden>本期暫無符合選題的新聞</p>
+                    <button class="btn btn-ghost btn-sm gaming-more-events" type="button" aria-controls="gamingIndustryList" aria-expanded="false" hidden>展開更多</button>
+                </section>
+            </div>
+
+            <div id="gamingAllNews" hidden>
+                <div class="fintech-toolbar gaming-toolbar">
+                    <div class="fintech-mode-buttons gaming-mode-buttons" id="gamingModeButtons" role="group" aria-label="遊戲產業監測分類">
+                        <button class="fintech-mode-button gaming-mode-button active" type="button" data-gaming-mode="all">全部遊戲產業</button>
+                        <button class="fintech-mode-button gaming-mode-button" type="button" data-gaming-mode="softworld">智冠集團與旗下遊戲</button>
+                        <button class="fintech-mode-button gaming-mode-button" type="button" data-gaming-mode="competitor">遊戲競業</button>
+                        <button class="fintech-mode-button gaming-mode-button" type="button" data-gaming-mode="mobile">高營收手遊</button>
+                        <button class="fintech-mode-button gaming-mode-button" type="button" data-gaming-mode="platform">平台、主機與電競</button>
+                        <button class="fintech-mode-button gaming-mode-button" type="button" data-gaming-mode="approval">中國遊戲版號與審批</button>
+                    </div>
+                    <div class="fintech-filter-controls gaming-filter-controls">
+                        <label class="sr-only" for="gamingSourceFilter">依來源篩選</label>
+                        <select class="filter-select fintech-source-select" id="gamingSourceFilter">
+                            <option value="">全部真實新聞來源</option>
+                        </select>
+                        <button class="btn btn-ghost btn-sm fintech-clear-button" id="gamingClearFilters" type="button">清除篩選</button>
+                    </div>
+                </div>
+
+                <div class="fintech-keyword-pills gaming-keyword-pills" id="gamingKeywordPills" role="group" aria-label="遊戲監測子主題"></div>
+                <details class="fintech-glossary gaming-glossary gaming-advanced">
+                    <summary class="fintech-glossary-toggle">進階篩選：市場、平台與事件</summary>
+                    <div class="gaming-advanced-fields">
+                        <label>市場提及<select class="filter-select" id="gamingMarketFilter"><option value="">全部市場</option></select></label>
+                        <label>平台提及<select class="filter-select" id="gamingPlatformFilter"><option value="">全部平台</option></select></label>
+                        <label>事件階段<select class="filter-select" id="gamingEventFilter"><option value="">全部事件</option></select></label>
+                        <label>內容性質<select class="filter-select" id="gamingContentFilter"><option value="">全部內容</option><option value="industry">產業與新遊事件</option><option value="operation">產品營運與活動</option><option value="player">攻略與玩家話題</option><option value="unclassified">未細分</option></select></label>
+                    </div>
                 </details>
-            </div>
-
-            <div class="fintech-monitoring-summary gaming-monitoring-summary animate-on-scroll" id="gamingMonitoringSummary" aria-live="polite">
-                <p class="fintech-summary-state">正在讀取遊戲產業真實新聞（官方 RSS＋Google News RSS 聚合）。</p>
-            </div>
-
-            <div class="fintech-toolbar gaming-toolbar animate-on-scroll">
-                <div class="fintech-mode-buttons gaming-mode-buttons" id="gamingModeButtons" role="group" aria-label="遊戲產業監測分類">
-                    <button class="fintech-mode-button gaming-mode-button active" type="button" data-gaming-mode="all">全部遊戲產業</button>
-                    <button class="fintech-mode-button gaming-mode-button" type="button" data-gaming-mode="softworld">智冠集團與旗下遊戲</button>
-                    <button class="fintech-mode-button gaming-mode-button" type="button" data-gaming-mode="competitor">遊戲競業</button>
-                    <button class="fintech-mode-button gaming-mode-button" type="button" data-gaming-mode="mobile">高營收手遊</button>
-                    <button class="fintech-mode-button gaming-mode-button" type="button" data-gaming-mode="platform">平台、主機與電競</button>
-                    <button class="fintech-mode-button gaming-mode-button" type="button" data-gaming-mode="approval">中國遊戲版號與審批</button>
-                </div>
-                <div class="fintech-filter-controls gaming-filter-controls">
-                    <label class="sr-only" for="gamingSourceFilter">依來源篩選</label>
-                    <select class="filter-select fintech-source-select" id="gamingSourceFilter">
-                        <option value="">全部真實新聞來源</option>
-                    </select>
-                    <label class="sr-only" for="gamingKeywordFilter">搜尋遊戲產業新聞</label>
-                    <input class="filter-input fintech-keyword-input" id="gamingKeywordFilter" type="search" placeholder="搜尋標題、摘要或命中詞">
-                    <button class="btn btn-ghost btn-sm fintech-clear-button" id="gamingClearFilters" type="button">清除篩選</button>
+                <p class="fintech-result-count" id="gamingActiveFilters" aria-live="polite"></p>
+                <details class="fintech-glossary gaming-glossary">
+                    <summary class="fintech-glossary-toggle">資料範圍與監測口徑</summary>
+                    <div class="fintech-glossary-content"><strong>收錄範圍：</strong>全部新聞可搜尋近一個月的已收錄遊戲新聞，並依智冠集團、競業、手遊、平台和中國遊戲版號等原有分類篩選。版號新聞涵蓋國產、進口及審批變更，繁簡關鍵字皆納入；獲批不代表已上線。手遊項目只以直接遊戲名稱或明確別名命中，不公開排名、合作狀態或內部標記。App商店抽成、外部付款與監管等明確政策亦收錄於平台子主題；一般支付或金融新聞不因此列入。市場與平台標籤表示文中提及，實際發行狀態以原文為準。<strong>版號查核：</strong><a href="https://www.nppa.gov.cn/bsfw/jggs/yxspjg/gcwlyxspxx/" target="_blank" rel="noopener noreferrer">國產官方公告</a>、<a href="https://www.nppa.gov.cn/bsfw/jggs/yxspjg/jkwlyxspxx/" target="_blank" rel="noopener noreferrer">進口官方公告</a>、<a href="https://www.nppa.gov.cn/bsfw/jggs/yxspjg/yxspbgxx/" target="_blank" rel="noopener noreferrer">審批變更</a>。<strong>來源標示：</strong>官方 RSS 與 Google News RSS 聚合會分別標示；Google News 聚合並不等同媒體官方 RSS。每則文章均保留命中詞、資料類型與原文連結供追溯。</div>
+                </details>
+                <p class="fintech-result-count gaming-result-count" id="gamingResultCount">正在載入遊戲產業真實新聞</p>
+                <ul class="gaming-news-list" role="list" id="gamingNewsGrid"></ul>
+                <div class="fintech-load-more" id="gamingLoadMore" hidden>
+                    <button class="btn btn-secondary" id="gamingLoadMoreBtn" type="button">載入更多新聞</button>
                 </div>
             </div>
-
-            <div class="fintech-keyword-pills gaming-keyword-pills animate-on-scroll" id="gamingKeywordPills" role="group" aria-label="遊戲監測子主題"></div>
-            <details class="fintech-glossary gaming-glossary gaming-advanced">
-                <summary class="fintech-glossary-toggle">進階篩選：市場、平台與事件</summary>
-                <div class="gaming-advanced-fields">
-                    <label>市場提及<select class="filter-select" id="gamingMarketFilter"><option value="">全部市場</option></select></label>
-                    <label>平台提及<select class="filter-select" id="gamingPlatformFilter"><option value="">全部平台</option></select></label>
-                    <label>事件階段<select class="filter-select" id="gamingEventFilter"><option value="">全部事件</option></select></label>
-                    <label>內容性質<select class="filter-select" id="gamingContentFilter"><option value="">全部內容</option><option value="industry">產業與新遊事件</option><option value="operation">產品營運與活動</option><option value="player">攻略與玩家話題</option><option value="unclassified">未細分</option></select></label>
-                </div>
-            </details>
-            <p class="fintech-result-count" id="gamingActiveFilters" aria-live="polite"></p>
-            <details class="fintech-glossary gaming-glossary">
-                <summary class="fintech-glossary-toggle">資料範圍與監測口徑</summary>
-                <div class="fintech-glossary-content"><strong>收錄範圍：</strong>本頁只使用智冠集團／旗下遊戲與 IP、遊戲競業、高營收手遊與重點手遊，以及遊戲平台、主機、電競技術與中國遊戲版號審批等正式規則。版號新聞涵蓋國產、進口及審批變更，繁簡關鍵字皆納入；獲批不代表已上線。手遊項目只以直接遊戲名稱或明確別名命中，不公開排名、合作狀態或內部標記。App商店抽成、外部付款與監管等明確政策亦收錄於平台子主題；一般支付或金融新聞不因此列入。市場與平台標籤表示文中提及，實際發行狀態以原文為準。<strong>版號查核：</strong><a href="https://www.nppa.gov.cn/bsfw/jggs/yxspjg/gcwlyxspxx/" target="_blank" rel="noopener noreferrer">國產官方公告</a>、<a href="https://www.nppa.gov.cn/bsfw/jggs/yxspjg/jkwlyxspxx/" target="_blank" rel="noopener noreferrer">進口官方公告</a>、<a href="https://www.nppa.gov.cn/bsfw/jggs/yxspjg/yxspbgxx/" target="_blank" rel="noopener noreferrer">審批變更</a>。<strong>來源標示：</strong>官方 RSS 與 Google News RSS 聚合會分別標示；Google News 聚合並不等同媒體官方 RSS。每則文章均保留命中詞、資料類型與原文連結供追溯。</div>
-            </details>
-            <p class="fintech-result-count gaming-result-count" id="gamingResultCount">正在載入遊戲產業真實新聞</p>
-            <div class="fintech-news-grid gaming-news-grid" id="gamingNewsGrid"></div>
-            <div class="fintech-load-more" id="gamingLoadMore" hidden>
-                <button class="btn btn-secondary" id="gamingLoadMoreBtn" type="button">載入更多新聞</button>
-            </div>
-            <p class="fintech-disclaimer">本頁為媒體監測與來源整理，不構成投資、交易或商業決策意見。</p>
         </div>
     </section>
 
@@ -753,7 +766,7 @@
     <script src="js/compare.js?v=20261120_01"></script>
     <script src="js/refresh.js?v=20261120_01"></script>
     <script src="js/monitoring.js?v=20261120_01"></script>
-    <script src="js/gaming.js?v=20261109_03"></script>
-    <script src="js/app.js?v=20261120_01"></script>
+    <script src="js/gaming.js?v=20261207_01"></script>
+    <script src="js/app.js?v=20261207_01"></script>
 </body>
 </html>

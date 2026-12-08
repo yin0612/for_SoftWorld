@@ -76,6 +76,22 @@
     function has(text, terms) { return terms.some(term => /^[a-z0-9]+$/i.test(term) ? new RegExp(`(^|[^a-z0-9])${term}([^a-z0-9]|$)`, 'i').test(text) : normalize(text).includes(normalize(term))); }
     function ids(article) { return Array.isArray(article.ruleIds) ? article.ruleIds : String(article.rule_ids || '').split(','); }
     function textFor(article) { return [article.title || '', article.sourceKind === 'google_news_rss' || article.source_kind === 'google_news_rss' ? '' : article.excerpt || ''].join('\n'); }
+    const nonRelease = /攻略|禮包|礼包|兌換碼|兑换码|序[號号]碼?|特[價价]|折扣|快[閃闪]|周[邊边]|造型|皮[膚肤]|角色.{0,5}(?:公開|公布|登場|登场)|玩法|改版|更新|聯[名動]|联[名动]|活動|活动|展[覽览]|試玩版|试玩版|資料片|资料片|[慶庆]典|[測测]試(?:招募|報名|报名)|Cosplay|專題回顧|专题回顾|遊戲實況|游戏实况|\b(?:DLC|guide|skin|merch)\b/i;
+    const shutdown = /停止(?:更新|營運|运营|開發|开发)|結束營運|结束运营|終止營運|终止运营|停[運运]|[關关]服|下架.{0,6}(?:遊戲|游戏)|(?:shut(?:s)? down|end(?:s)? (?:service|support))/i;
+    const corporate = /[併并][購购]|收[購购]|(?:宣布|完成|擬|拟|將|将|達成|达成)合[併并]|合[併并](?:案|計[畫划]|協[議议])|[轉转]型計[畫划]|战略转型|策略轉型|事[業业]重[整组組]|[業业][務务]重[整组組]|[組组][織织]重[整组組]|破[產产]|解散|(?:工作室|部門|部门).{0,8}(?:裁撤|關閉|关闭)|\bacqui(?:res?|sition)\b|\bbankruptcy\b/i;
+    const ipRights = /(?:售出|出售|取得|[獲获]得|[轉转][讓让]|移[轉转]|轉移|轉手|續約|续约|終止|终止|獨家|独家|簽[訂署下]|签[订署下]).{0,20}(?:IP\s*(?:授[權权]|[權权]利)|版[權权]|授[權权](?:合[約约]|交易)|改[編编][權权])|(?:IP|版[權权]|授[權权]).{0,12}(?:[轉转][讓让]|移[轉转]|轉移|轉手|終止|终止|售予|易主|交易)/i;
+    const store = /App\s*Store|Google\s*Play|Steam|Epic\s*Games\s*Store|應用商店|应用商店|遊戲商店|游戏商店|遊戲平台|游戏平台/i;
+    const storeTerms = /抽成|分[潤润]|佣金|費率|费率|服務費|服务费|手[續续][費费]|支付[處处]理[費费]|(?:第三方|替代|外部)[支付付款]{2}|內購|内购|commission|fees?|payments?/i;
+    const policyChange = /調整|调整|調[降高升]|[調调][低涨漲]|降至|升至|降低|提高|改為|改为|放[寬宽]|[變变]更|新制|新[規规]|政策|制度|取消|裁[罰罚]|[罰罚]款|反[壟垄][斷断]|[強强]制|changes?|reduces?|rules?|policy|cuts?/i;
+    const marketData = /市[場场](?:規模|规模|占有率|份[額额]|[調调]查|報告|报告)|[產产][業业](?:報告|报告|[規规]模|[產产][值值])|整體消費|整体消费|消[費费]支出|玩家消[費费]|累[計计].{0,12}(?:[內内][購购]|消[費费]|[下載载]|銷量|销量|[營营]收)|lifetime\s+(?:revenue|spending|sales)/i;
+    const debutData = /(?:首[日週周月]|上[線线]首|上市首|開服首|开服首|預[購购]).{0,14}(?:成[績绩]|銷量|销量|突破|超過|超过|[銷销]售|[營营]收|玩家|[下載载]|套|人)|\b(?:opening week|launch week|day one)\b/i;
+    const releaseDate = /(?:上市|上[線线]|[發发]售|[發发]行|推出|登[陸陆]|[開开]服)(?:日期|日(?!本)|[時时][間间])|[定敲][檔档]|release date/i;
+    const releaseAction = /上市|上[線线]|[發发]售|[發发]行|[開开]服|推出|登[陸陆]/;
+    const launchDone = /(?:正式|同步|今日|即日|[現现]已|已[經经])\s*(?:(?:全球|[台臺]港澳|全平台|於?[台臺]灣|於?日本)\s*)?(?:上市|上[線线]|[發发]售|登[陸陆]|[開开]服|推出)|已(?:上市|上[線线]|[發发]售|[開开]服)|\b(?:out now|launches today|available now)\b/i;
+    const inDevelopment = /[進进]入.{0,5}(?:量[產产]|正式開發|正式开发)|確認立項|确认立项|[確确]認製作|确认制作|開發完成|开发完成|[進进]入.{0,5}發行階段/;
+    const preorder = /(?:[開开][放啟启]|啟動|启动|[現现]已).{0,6}(?:事前[預预][約约]|事前登[錄录]|[預预]先[註注][冊册]|[預预]購|预购|预约)|[預预][購购][開开]跑|事前[預预][約约][開开]跑|opens pre-registration/i;
+    const publishingDeal = /(?:取得|[獲获]得|拿下|宣布|確定|确定|簽下|签下|獨家|独家|在地).{0,16}(?:代理|[發发]行[權权]|[營营][運运][權权])|(?:代理|[發发]行[權权]|[營营][運运][權权]).{0,8}(?:到手|[確确]定)|(?:授[權权]|代理).{0,10}(?:台港澳|臺港澳|台灣|臺灣|台湾)/i;
+    const gameDevelopment = /(?:自[研製制]|重製|重制|[續续]作|正[統统][續续]篇|(?:遊戲|游戏)新作|全新手[遊游]|new game|remake|sequel)/i;
     const cache = new WeakMap();
     function classify(article) {
         if (cache.has(article)) return cache.get(article);
@@ -89,7 +105,10 @@
         const parents = Object.keys(parentRules).filter(key => ruleIds.some(id => parentRules[key].includes(id)));
         const foundProducts = products.filter(([, aliases]) => has(text, aliases)).map(([label]) => label);
         const serviceOnly = (foundProducts.some(label => services.includes(label)) || has(text, ['Playables', '遊戲角落']) || /新.{0,10}(?:H5\s*平台|遊戲平台|游戏平台|UGC\s*平台|網頁(?:型)?服務)/i.test(title)) && !foundProducts.some(label => !services.includes(label));
-        if (serviceOnly && events.includes('announce')) { events.splice(events.indexOf('announce'),1); events.push('serviceAnnounce'); }
+        if (events.includes('announce') && (serviceOnly || nonRelease.test(title) || shutdown.test(title) || corporate.test(title))) {
+            events.splice(events.indexOf('announce'), 1);
+            if (serviceOnly) events.push('serviceAnnounce');
+        }
         const player = has(title, ['攻略', '序號', '序号', '抽卡', '玩家趣聞', '玩家趣闻', '懷舊', '神曲', '論戰', '明信片']);
         const operation = has(text, ['改版', '更新', '聯動', '联动', '合作活動', '週年', '周年', '簽到', '儲值優惠']);
         const significant = events.some(key => !['announce', 'planned'].includes(key)) || has(title, ['新作', '全新手遊', '新遊', '新游']);
@@ -134,6 +153,198 @@
         return (!filter.mode || filter.mode === 'all' || item.parents.includes(filter.mode)) && (!filter.topic || item.topics.includes(filter.topic)) && (!filter.event || item.events.includes(filter.event)) && (!filter.market || item.markets.includes(filter.market)) && (!filter.platform || item.platforms.includes(filter.platform)) && (!filter.content || item.content === filter.content);
     }
     function isIndex(article) { return /^(?:標籤\s*[:：]|标签\s*[:：]|討論牆\s*[|｜]|搜尋結果|搜索结果)/i.test(article.title || ''); }
+    const weeklySubjects = [
+        ...products.filter(([label]) => !services.includes(label)),
+        ['瑪奇Mobile', ['瑪奇Mobile', '玛奇Mobile', 'Mabinogi Mobile', '瑪奇手遊']],
+        ['仙劍奇俠傳四重製版', ['仙劍奇俠傳四重製版', '仙劍奇俠傳四：重製版', '仙剑奇侠传四重制版', '仙剑奇侠传四：重制版', '仙劍四重製版', '仙剑四重制版']],
+        ['Candy Crush Saga', ['Candy Crush Saga', '糖果傳奇', '糖果传奇']],
+        ['PUBG', ['PUBG', '絕地求生', '绝地求生']],
+        ['星布谷地', ['星布谷地', 'Petit Planet']],
+        ['星之卡比 躍然世界', ['星之卡比 躍然世界', '星之卡比 跃然世界', 'Kirby and the Star-Crossed World']],
+        ['百萬深淵', ['百萬深淵', '百万深渊', 'Million Depth']],
+        ['食魂徒：青之聖殤', ['食魂徒：青之聖殤', 'Shikhondo: Blue Pieta']]
+    ];
+    const gameCompanies = ['智冠', '中華網龍', '遊戲橘子', '宇峻奧汀', '華義國際', '網銀國際', '傳奇網路', '鈊象電子', '任天堂', 'Nintendo', 'Ubisoft', 'Capcom', 'Square Enix', 'Sony Interactive Entertainment', 'Xbox Game Studios', ...companies];
+    const markets = [
+        ['台灣', /[台臺]灣|台湾|台版|臺版|taiwan/i], ['香港', /香港|港版|hong kong/i], ['澳門', /澳[門门]|macau|macao/i],
+        ['中國', /中[國国]|中国大陆|大[陸陆]版|國服|国服|china/i], ['日本', /日本|日版|日服|japan/i],
+        ['韓國', /韓[國国]|韩国|[韓韩]版|korea/i], ['東南亞', /東南亞|东南亚|泰國|印尼|southeast asia/i],
+        ['北美', /北美|美[國国]|north america/i], ['歐洲', /[歐欧]洲|europe/i]
+    ];
+    const approvalEvent = /版[號号]|遊戲審批|游戏审批/;
+    const gameMedium = /遊戲|游戏|[手端頁页][遊游]|MMORPG|RPG|PC\s*版|Steam|PlayStation|Nintendo Switch|Xbox|開服|开服|video game/i;
+    const otherMedium = /(?:電視|电视|影視|影视|舞台|動畫|动画|漫畫|漫画|電影|电影)(?:劇|剧|版|新作|.{0,3}(?:開播|开播|上映))|音樂會|音乐会|小說|小说|首刷|特裝版|特装版/;
+    const firmTiming = /(?:確定|确定|公布|公告|揭曉|揭晓|敲定|正式|[將将]於|将于)|\d{1,2}[月日]/;
+    const routineHeadline = /(?:展[覽览]|展[場场]|[慶庆]祝|紀念[慶庆]典|快[閃闪]|[線线]下.{0,8}(?:巡[迴回]|[見见]面[會会])|限量.{0,4}(?:好[禮礼]|商品)|Cosplay|(?:封[測测]|[內内][測测]|[測测][試试]).{0,5}(?:报名|報名|招募)|(?:攻略|新手必看|新手必讀)|排行榜公開|【科技早餐】|【電玩瘋】|(?:今日|今天)精選\s*\d+\s*則|[擴扩]充包|[團团][體体][戰战]|(?:公開|公布).{0,8}(?:宣傳影片|宣传影片|預告|预告|聲優|声优)|主題.{0,6}(?:控制器|手把))/i;
+    const routineReport = /(?:ETF|股價|股价|股[漲涨]|漲停|涨停|每股稅後|每股税后|財報|财报|自結|自结|限時|限时|特價|特价)/i;
+    const weeklyCache = new WeakMap();
+
+    function sourceKind(article) { return article.sourceKind || article.source_kind; }
+    function weeklyTitle(article) { return (article.title || '').normalize('NFKC').replace(/\s*[-–|]\s*(?:遊戲新聞|新聞)\s*$/, ''); }
+    function subjectKey(value) { return value.normalize('NFKC').toLowerCase().replace(/[\p{P}\p{Z}\s]/gu, ''); }
+    function namedSubject(text) {
+        return weeklySubjects.find(([, aliases]) => has(text, aliases))?.[0] || '';
+    }
+    function quoteSubject(text) {
+        return text.match(/《([^》]{2,70})》/)?.[1] || '';
+    }
+    function marketKey(text) {
+        if (/全球|worldwide/i.test(text)) return '全球';
+        if (/[台臺]港澳/.test(text)) return '台灣、香港、澳門';
+        return markets.filter(([, pattern]) => pattern.test(text)).map(([name]) => name).join('、');
+    }
+    function isAmbiguous(article) {
+        const title = weeklyTitle(article);
+        if (!/意[藍蓝]\s*新增/.test(title) || /[藍蓝]新\s*(?:科技|金流)|Neweb(?:Pay| Technologies)?/i.test(title) || gameMedium.test(title)) return false;
+        return !ids(article).some(id => allRuleIds.includes(id) && id !== 'softworld-brand');
+    }
+    function isRoutine(article) {
+        const title = weeklyTitle(article);
+        return nonRelease.test(title) || routineHeadline.test(title) || routineReport.test(title);
+    }
+    function firstParagraph(article) {
+        if (sourceKind(article) === 'google_news_rss') return '';
+        return (article.excerpt || '').split(/\n\s*\n|<\/p\s*>/i, 1)[0].replace(/<[^>]+>/g, ' ').normalize('NFKC').slice(0, 320);
+    }
+
+    function releaseDay(text, published) {
+        const match = text.match(/(?:(\d{4})\s*年\s*)?(\d{1,2})\s*(?:月\s*|\/\s*)(\d{1,2})\s*(?:日|號|号)?/);
+        if (!match || !published) return '';
+        const [, year = published.slice(0, 4), month, day] = match;
+        return [year, month.padStart(2, '0'), day.padStart(2, '0')].join('-');
+    }
+
+    function identifyWeeklyEvent(text, title, ruleIds, published) {
+        const game = namedSubject(title) || quoteSubject(title) || namedSubject(text) || quoteSubject(text);
+        const companyNames = gameCompanies.filter(name => has(title, [name]));
+        const company = companyNames.join('／') || gameCompanies.find(name => has(text, [name])) || '';
+        const platform = text.match(store)?.[0] || '';
+        const market = marketKey(text);
+        const local = /台灣|香港|澳門/.test(market);
+        const releaseContext = game && !services.some(service => subjectKey(service) === subjectKey(game))
+            && (Boolean(namedSubject(text)) || gameMedium.test(text) || gameDevelopment.test(text)
+                || has(game, ['Mobile']) || /mobile$/i.test(game)
+                || /[台臺]港澳|(?:代理|手遊|手游).{0,15}《/.test(text)
+                || ruleIds.some(id => allRuleIds.includes(id) && id !== 'softworld-brand'));
+        const gameContext = releaseContext || company || gameMedium.test(text);
+        const event = (section, stage, priority, subject, details = {}) => ({ section, stage, priority, subject, market, ...details });
+
+        if (platform && storeTerms.test(text) && policyChange.test(text)) {
+            return event('industry', 'policy', 3, platform);
+        }
+        if (!routineReport.test(title) && approvalEvent.test(text) && (ruleIds.includes('industry-cn-game-approval') || /遊戲|游戏|國產|国产|進口|进口|國家新聞出版署|国家新闻出版署/.test(text))
+            && /公布|下[發发]|[獲获]批|[過过][審审]|[發发]放|批准|通[過过]|新[規规]|[變变]更|[撤吊][銷销]|[審审]批信息/.test(text)) {
+            const stage = /撤[銷销]|[變变]更|政策|新[規规]|修[訂订]/.test(text) ? 'approval-change' : 'approval';
+            const batch = text.match(/(\d{1,2})\s*月\s*(?:國產|国产|進口|进口|[遊游]戲|游戏|版[號号])/i)?.[1] || '';
+            const singleGame = game && /[:：]?\s*《[^》]+》.{0,8}(?:[獲获]批|[過过][審审])/.test(text)
+                && !/(?:\d+\s*[款部]|國家新聞出版署|国家新闻出版署)/.test(text);
+            return event('industry', stage, 3, singleGame || stage === 'approval-change' ? game || company || '中國遊戲版號' : '中國遊戲版號',
+                { market: '中國', batch });
+        }
+        if (!gameContext) return null;
+        if (corporate.test(text)) return event('industry', 'corporate', 3, company || game);
+        if (shutdown.test(text) && (!nonRelease.test(text) || /停止(?:更新|開發|开发)|停[運运]|[關关]服/.test(text))) {
+            return event('industry', 'shutdown', 3, game || company);
+        }
+        if (ipRights.test(text)) return event('industry', 'rights', 3, game || company);
+        if (marketData.test(text) && (game || /市[場场]|[產产][業业]|消[費费]/.test(text))) {
+            return event('industry', 'market', 2, game || company, { verifyFigures: true });
+        }
+        if (platform && gameMedium.test(text) && /正式啟用|正式启用|開放.{0,8}創作者|开放.{0,8}创作者|[終终]止.{0,10}服務|[终終]止.{0,10}服务/.test(text)) {
+            return event('industry', 'service', 2, platform);
+        }
+        if (!releaseContext || otherMedium.test(title) || routineHeadline.test(title)) return null;
+        if (local && publishingDeal.test(text) && !nonRelease.test(text)) return event('release', 'distribution', 3, game);
+        const releaseClauses = text.split(/[，,。！？!?；;｜|]/).filter(clause => !nonRelease.test(clause));
+        const datedClause = releaseClauses.find(clause => releaseAction.test(clause) && releaseDay(clause, published));
+        const scheduledDay = datedClause ? releaseDay(datedClause, published) : '';
+        if (releaseClauses.some(clause => releaseDate.test(clause) && firmTiming.test(clause)) || scheduledDay > published) {
+            return event('release', 'date', local ? 3 : 2, game, { scheduledDay });
+        }
+        if (releaseClauses.some(clause => launchDone.test(clause) && !has(clause, stages.planned) && !/迎接|慶祝|庆祝|[為为]期|紀念|纪念|預告|预告|控制器/.test(clause))) {
+            return event('release', 'launch', local ? 3 : 2, game);
+        }
+        if (nonRelease.test(title)) return null;
+        if (debutData.test(text)) return event('release', 'debut', 2, game, { verifyFigures: true });
+        if ((local || company || gameDevelopment.test(text) || market === '全球') && preorder.test(text)) {
+            return event('release', 'preorder', local ? 2 : 1, game);
+        }
+        if (gameDevelopment.test(text) && inDevelopment.test(text)) {
+            return event('release', 'development', 1, game);
+        }
+        return null;
+    }
+
+    function weeklyEvent(article) {
+        if (weeklyCache.has(article)) return weeklyCache.get(article);
+        const title = weeklyTitle(article);
+        const ruleIds = ids(article);
+        const titleEvent = identifyWeeklyEvent(title, title, ruleIds, article.date || '');
+        // A lead can clarify a named subject, but does not supply one for an unrelated headline.
+        const lead = !titleEvent && (namedSubject(title) || quoteSubject(title) || gameCompanies.some(name => has(title, [name])))
+            ? firstParagraph(article).split('。', 1)[0] : '';
+        const leadEvent = lead ? identifyWeeklyEvent(lead, title, ruleIds, article.date || '') : null;
+        const meaningfulException = leadEvent && ['corporate', 'rights'].includes(leadEvent.stage);
+        const event = titleEvent || (leadEvent && (meaningfulException || !isRoutine(article))
+            ? leadEvent : null);
+        weeklyCache.set(article, event);
+        return event;
+    }
+
+    function mergeReports(rows, main) {
+        const relatedReports = [...new Map(rows.filter(article => article.url && article.url !== main.url)
+            .map(article => [article.url, article])).values()];
+        return {
+            ...main,
+            ruleIds: [...new Set(rows.flatMap(ids))],
+            matchedTerms: [...new Set(rows.flatMap(article => article.matchedTerms || []))],
+            relatedReports
+        };
+    }
+
+    function reportPriority(article, event) {
+        const publisher = subjectKey(article.source || '');
+        const subject = subjectKey(event.subject);
+        if (sourceKind(article) === 'official_rss' && (/國家新聞出版署|国家新闻出版署/.test(publisher)
+            || (publisher.length >= 3 && subject.includes(publisher))
+            || (event.stage === 'market' && /^(?:sensortower|dataai|newzoo)$/.test(publisher)))) return 3;
+        return sourceKind(article) === 'official_rss' ? 2 : 1;
+    }
+
+    function weeklyEvents(articles) {
+        const bySubject = new Map();
+        const details = ['market', 'batch', 'scheduledDay'];
+        const candidates = articles.map(article => ({ article, event: weeklyEvent(article) })).filter(row => row.event);
+        // Group reports with stated markets or dates first, so an unspecified market only joins a unique match.
+        candidates.sort((a, b) => details.filter(field => b.event[field]).length - details.filter(field => a.event[field]).length
+            || a.article.date.localeCompare(b.article.date));
+        for (const { article, event } of candidates) {
+            const headline = subjectKey(weeklyTitle(article));
+            const subject = event.subject ? subjectKey(event.subject) : headline;
+            const key = [event.section, event.stage, subject].join('|');
+            const groups = bySubject.get(key) || [];
+            const time = Date.parse(article.date);
+            const candidates = groups.filter(item => Math.max(time, item.lastDate) - Math.min(time, item.firstDate) <= 6 * 86_400_000
+                && details.every(field => !event[field] || !item.event[field] || event[field] === item.event[field]));
+            const exact = candidates.filter(item => details.every(field => (event[field] || '') === (item.event[field] || '')));
+            const group = exact[0] || (candidates.length === 1 ? candidates[0] : null);
+            if (group && !group.reports.some(report => report.url === article.url)) {
+                group.reports.push(article);
+                group.firstDate = Math.min(time, group.firstDate);
+                group.lastDate = Math.max(time, group.lastDate);
+                if (reportPriority(article, event) > reportPriority(group.main, group.event)) group.main = article;
+                group.event.priority = Math.max(group.event.priority, event.priority);
+                for (const field of details) group.event[field] ||= event[field];
+            } else if (!group) {
+                groups.push({ main: article, firstDate: time, lastDate: time, reports: [article], event: { ...event } });
+                bySubject.set(key, groups);
+            }
+        }
+        return [...bySubject.values()].flat()
+            .map(({ main, reports, event }) => ({ ...mergeReports(reports, main), event }))
+            .sort((a, b) => b.event.priority - a.event.priority || b.date.localeCompare(a.date)
+                || String(b.publishedAt || '').localeCompare(String(a.publishedAt || '')));
+    }
     function groupArticles(articles) {
         const groups = new Map();
         for (const article of articles) {
@@ -145,11 +356,11 @@
         return [...groups.values()].map(rows => {
             if (rows.length === 1) return rows[0];
             const main = rows.find(row => (row.sourceKind || row.source_kind) === 'official_rss') || rows[0];
-            return { ...main, ruleIds: [...new Set(rows.flatMap(ids))], matchedTerms: [...new Set(rows.flatMap(row => row.matchedTerms || []))], relatedReports: rows.filter(row => row.url !== main.url) };
+            return mergeReports(rows, main);
         });
     }
     eventLabels.serviceAnnounce = '新服務公開';
-    const model = { version, products, companies, stages, rules, parentRules, allRuleIds, topics, eventLabels, classify, matches, ids, isIndex, groupArticles };
+    const model = { version, products, companies, stages, rules, parentRules, allRuleIds, topics, eventLabels, classify, matches, ids, isIndex, isAmbiguous, isRoutine, groupArticles, weeklyEvents, weeklyEvent };
     root.GamingMonitoring = model;
     if (typeof module !== 'undefined') module.exports = model;
 })(typeof globalThis !== 'undefined' ? globalThis : window);
