@@ -2073,28 +2073,34 @@ function gamingArticleLink(value, url) {
     return link;
 }
 
-function createGamingArticleRow(news, opened) {
+function createGamingArticleCard(news, opened) {
     const model = window.GamingMonitoring;
     const item = document.createElement('li');
+    item.className = 'fintech-news-card';
     const title = plainFintechText(news.title);
-    const titleLine = gamingTextElement('span', title, 'gaming-row-title');
+    const titleLine = gamingTextElement('p', title, 'fintech-card-title');
     const selection = news.event || model.weeklyEvent(news);
     const needsReview = gamingShowAll && !selection && (news.sourceKind === 'google_news_rss' || !news.excerpt) && !model.isRoutine(news);
     if (needsReview) titleLine.append(gamingTextElement('small', '　待查證'));
-    const date = gamingTextElement('time', news.date, 'gaming-row-date');
+    const date = gamingTextElement('time', news.date, 'fintech-card-date');
     date.dateTime = news.date;
 
     const heading = document.createElement('div');
-    heading.className = 'gaming-news-row';
-    heading.append(date, titleLine, gamingTextElement('span', news.source || '來源未提供', 'gaming-row-source'),
-        gamingArticleLink('原文 ↗', news.url));
-    heading.lastChild.setAttribute('aria-label', '開啟原文：' + title);
+    heading.className = 'fintech-card-header';
+    heading.append(date);
+
+    const footer = document.createElement('div');
+    footer.className = 'fintech-card-footer';
+    const original = gamingArticleLink('原文 ↗', news.url);
+    original.className = 'fintech-original-link';
+    original.setAttribute('aria-label', '開啟原文：' + title);
+    footer.append(gamingTextElement('span', news.source || '來源未提供', 'fintech-card-source'), original);
 
     const details = document.createElement('details');
-    details.className = 'gaming-row-details';
+    details.className = 'fintech-card-provenance-details gaming-row-details';
     details.dataset.articleUrl = news.url;
     details.open = opened.has(news.url);
-    const disclosure = gamingTextElement('summary', '詳情');
+    const disclosure = gamingTextElement('summary', '詳情', 'fintech-provenance-toggle');
     disclosure.setAttribute('aria-label', '新聞詳情：' + title);
     details.append(disclosure);
     const body = document.createElement('div');
@@ -2129,13 +2135,13 @@ function createGamingArticleRow(news, opened) {
         body.append(links);
     }
     details.append(body);
-    item.append(heading, details);
+    item.append(heading, titleLine, footer, details);
     return item;
 }
 
-function renderGamingRows(list, articles) {
+function renderGamingCards(list, articles) {
     const opened = new Set([...list.querySelectorAll('details[open]')].map(item => item.dataset.articleUrl));
-    list.replaceChildren(...articles.map(article => createGamingArticleRow(article, opened)));
+    list.replaceChildren(...articles.map(article => createGamingArticleCard(article, opened)));
 }
 
 function renderGamingUpdateStatus(quality) {
@@ -2167,7 +2173,7 @@ function renderGamingWeekly(articles, keyword) {
         const ready = monitoringDataMode === 'verified';
         section.querySelector('h3 span').textContent = ready ? matches.length + ' 則' : '';
         section.querySelector('.gaming-empty').hidden = !ready || matches.length > 0;
-        renderGamingRows(section.querySelector('ul'), expanded ? matches : matches.slice(0, GAMING_WEEKLY_LIMIT));
+        renderGamingCards(section.querySelector('ul'), expanded ? matches : matches.slice(0, GAMING_WEEKLY_LIMIT));
         const button = section.querySelector('button');
         button.hidden = matches.length <= GAMING_WEEKLY_LIMIT;
         button.setAttribute('aria-expanded', String(expanded));
@@ -2249,7 +2255,7 @@ function renderGamingAllNews(articles, keyword) {
     const visible = selected.slice(0, gamingPage * GAMING_PER_PAGE);
     resultCount.textContent = monitoringDataMode !== 'verified' ? ''
         : selected.length ? '顯示 ' + visible.length + '／' + selected.length + ' 篇新聞' : '目前沒有符合條件的新聞';
-    renderGamingRows(grid, visible);
+    renderGamingCards(grid, visible);
     loadMore.hidden = visible.length >= selected.length;
 }
 

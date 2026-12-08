@@ -1177,11 +1177,14 @@ mark {
   -webkit-text-fill-color: var(--text-primary);
 }
 
+#gaming .section-context-toggle,
 #gaming .fintech-glossary-toggle {
   border-color: #b9cdf0;
   color: var(--text-primary);
 }
 
+#gaming .section-context-toggle:hover,
+#gaming .section-context-toggle:focus-visible,
 #gaming .fintech-glossary-toggle:hover,
 #gaming .fintech-glossary-toggle:focus-visible {
   border-color: #1e4d91;
@@ -1201,84 +1204,74 @@ mark {
 .gaming-advanced-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; padding: 16px; }
 .gaming-advanced-fields label { display: grid; gap: 6px; color: var(--text-primary); }
 .gaming-advanced-fields select { width: 100%; min-width: 0; }
-.gaming-page-header { margin-bottom: 1.5rem; }
-.gaming-search {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(9rem, auto)) minmax(12rem, 1fr) auto;
-    align-items: end;
-    gap: .8rem;
-    margin-bottom: 1.25rem;
-}
+#gaming .section-context-content a { color: var(--primary); text-decoration: underline; }
+.gaming-search { flex: 1; align-items: flex-end; }
 .gaming-search label { display: grid; gap: .3rem; font-size: .88rem; }
+.gaming-search label:has(input[type="search"]) { flex: 1; }
 .gaming-search input { width: 100%; min-width: 0; }
 .gaming-search button { min-height: 2.65rem; }
 .gaming-update-status {
-    margin: 0 0 1.25rem;
-    padding: .65rem .9rem;
-    border-left: 3px solid #b66e19;
-    background: #fff6e8;
-    color: #704512;
-    font-size: .88rem;
+  margin-bottom: 22px;
+  border-color: var(--primary-border);
+  background: var(--primary-muted);
+  color: #704512;
 }
+
 .gaming-weekly-section { padding: 0; margin: 1.5rem 0 2rem; }
 .gaming-list-heading {
-    display: flex;
-    align-items: baseline;
-    gap: .7rem;
-    padding-bottom: .6rem;
-    border-bottom: 2px solid var(--primary, #24528a);
-    font-size: clamp(1.1rem, 3vw, 1.4rem);
+  display: flex;
+  align-items: baseline;
+  gap: .7rem;
+  margin-bottom: 16px;
+  font-size: clamp(1.1rem, 3vw, 1.35rem);
 }
-.gaming-list-heading span { font-size: .82rem; font-weight: 500; color: #365678; }
-.gaming-news-list { margin: 0; padding: 0; list-style: none; }
-.gaming-news-list > li {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: start;
-    gap: 0 .75rem;
-    padding: .6rem .2rem;
-    border-bottom: 1px solid rgba(43, 77, 124, .17);
+.gaming-list-heading span { color: var(--primary); font-size: .82rem; font-weight: 600; }
+.gaming-news-list {
+  margin: 0;
+  padding: 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  list-style: none;
 }
-.gaming-news-row {
-    display: grid;
-    grid-template-columns: 6.35rem minmax(0, 1fr) minmax(5rem, 9rem) auto;
-    align-items: baseline;
-    gap: .65rem;
+#gaming .fintech-news-card { border-color: var(--border-color); overflow-wrap: anywhere; }
+#gaming .fintech-news-card:hover {
+  border-color: var(--border-hover);
+  box-shadow: 0 10px 24px rgba(22, 58, 112, 0.1);
 }
-.gaming-row-title { font-weight: 600; overflow-wrap: anywhere; }
-.gaming-row-title small { color: #704512; font-size: .75rem; font-weight: 500; }
-.gaming-row-date, .gaming-row-source { color: #365678; font-size: .84rem; }
-.gaming-row-source { overflow-wrap: anywhere; }
-.gaming-news-list a, .gaming-row-details summary { color: #24528a; font-size: .85rem; }
-.gaming-news-list a:hover { text-decoration: underline; }
-.gaming-row-details { display: contents; }
-.gaming-row-details summary { cursor: pointer; white-space: nowrap; }
+#gaming .fintech-card-date {
+  margin-inline-start: auto;
+  padding: 3px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--primary-muted);
+  color: var(--primary);
+}
+#gaming .fintech-card-title { font-weight: 700; }
+#gaming .fintech-card-title small { color: #704512; font-size: .75rem; font-weight: 500; }
+#gaming .fintech-card-footer { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border-color); }
+#gaming .fintech-original-link,
+.gaming-row-detail-body a { color: var(--primary); }
+#gaming .fintech-provenance-toggle { border-color: var(--primary-border); }
+#gaming .fintech-provenance-toggle:hover,
+#gaming .fintech-provenance-toggle:focus-visible { background: var(--primary-muted); border-color: var(--primary); outline-color: var(--primary-border); }
 .gaming-row-detail-body {
-    grid-column: 1 / -1;
-    padding: .7rem 1rem;
-    margin-top: .4rem;
-    background: #edf4fc;
-    color: #29476b;
-    font-size: .85rem;
-    overflow-wrap: anywhere;
+  margin-top: 8px;
+  padding: .7rem 1rem;
+  border-radius: 8px;
+  background: var(--primary-muted);
+  color: var(--text-secondary);
+  font-size: .85rem;
 }
 .gaming-row-detail-body p { margin: .2rem 0; }
 .gaming-row-detail-body ul { margin: .2rem 0; padding-inline-start: 1.2rem; }
-.gaming-empty { padding: .85rem 0; color: #365678; }
-.gaming-more-events { margin-top: .65rem; }
+#gaming .fintech-empty-state { border-color: var(--primary-border); background: var(--primary-muted); }
+.gaming-weekly-section .fintech-load-more:has(> button[hidden]),
 #gaming [hidden] { display: none !important; }
 
-@media (max-width: 760px) {
-    .gaming-search { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .gaming-news-row { grid-template-columns: max-content minmax(0, 1fr) max-content; gap: .2rem .45rem; }
-    .gaming-row-title { grid-column: 1 / -1; grid-row: 1; }
+@media (max-width: 640px) {
+  .gaming-search { align-items: stretch; }
+  #gaming .fintech-card-date { margin-inline-start: 0; }
 }
 
-@media (max-width: 480px) {
-    .gaming-search label:nth-of-type(3) { grid-column: 1 / -1; }
-    .gaming-search button { justify-self: start; grid-column: 1 / -1; }
-}
-.gaming-event-facts { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
 #gaming .gaming-mode-buttons { flex-wrap: wrap; }
 #gaming .gaming-topic-button { cursor: pointer; }
 #gaming .fintech-load-more .btn-secondary:hover {
