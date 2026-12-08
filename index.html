@@ -383,6 +383,10 @@
             <p class="fintech-monitoring-summary fintech-summary-state gaming-update-status" id="gamingMonitoringSummary" role="status">正在讀取遊戲產業新聞</p>
 
             <div class="fintech-toolbar">
+                <div class="fintech-mode-buttons gaming-mode-buttons" id="gamingWeeklyCategories" role="group" aria-label="本期選題分類">
+                    <button class="fintech-mode-button gaming-mode-button active" type="button" data-gaming-category="release" aria-controls="gamingReleaseSection" aria-pressed="true">市場新遊動態</button>
+                    <button class="fintech-mode-button gaming-mode-button" type="button" data-gaming-category="industry" aria-controls="gamingIndustrySection" aria-pressed="false">遊戲產業動態</button>
+                </div>
                 <div class="fintech-filter-controls gaming-search">
                     <label>起始日期 <input class="filter-input" id="gamingDateFrom" type="date"></label>
                     <label>結束日期 <input class="filter-input" id="gamingDateTo" type="date"></label>
@@ -392,7 +396,7 @@
             </div>
 
             <div id="gamingWeekly">
-                <section class="gaming-weekly-section" data-gaming-section="release" aria-labelledby="gamingReleaseTitle">
+                <section class="gaming-weekly-section" id="gamingReleaseSection" data-gaming-section="release" aria-labelledby="gamingReleaseTitle">
                     <h3 class="gaming-list-heading" id="gamingReleaseTitle">市場新遊動態 <span aria-live="polite"></span></h3>
                     <ul class="fintech-news-grid gaming-news-list" id="gamingReleaseList" role="list"></ul>
                     <p class="fintech-empty-state gaming-empty" hidden>本期暫無符合選題的新聞</p>
@@ -400,7 +404,7 @@
                         <button class="btn btn-secondary gaming-more-events" type="button" aria-controls="gamingReleaseList" aria-expanded="false" hidden>展開更多</button>
                     </div>
                 </section>
-                <section class="gaming-weekly-section" data-gaming-section="industry" aria-labelledby="gamingIndustryTitle">
+                <section class="gaming-weekly-section" id="gamingIndustrySection" data-gaming-section="industry" aria-labelledby="gamingIndustryTitle" hidden>
                     <h3 class="gaming-list-heading" id="gamingIndustryTitle">遊戲產業動態 <span aria-live="polite"></span></h3>
                     <ul class="fintech-news-grid gaming-news-list" id="gamingIndustryList" role="list"></ul>
                     <p class="fintech-empty-state gaming-empty" hidden>本期暫無符合選題的新聞</p>
@@ -774,6 +778,6 @@
     <script src="js/refresh.js?v=20261120_01"></script>
     <script src="js/monitoring.js?v=20261120_01"></script>
     <script src="js/gaming.js?v=20261207_01"></script>
-    <script src="js/app.js?v=20261208_01"></script>
+    <script src="js/app.js?v=20261208_02"></script>
 </body>
 </html>

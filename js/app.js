@@ -857,6 +857,7 @@ const SOFTWORLD_FINTECH_RULE_IDS = new Set(['softworld-fintech-services']);
 const TAIWAN_PAYMENT_PEER_RULE_IDS = new Set(['taiwan-payment-peer-oen']);
 let gamingMode = 'all';
 let gamingShowAll = false;
+let gamingCategory = 'release';
 const gamingDateFilters = { weekly: {}, all: {} };
 const gamingExpandedSections = new Set();
 const GAMING_WEEKLY_LIMIT = 5;
@@ -2164,11 +2165,18 @@ function getGamingDateRange() {
 }
 
 function renderGamingWeekly(articles, keyword) {
-    const events = window.GamingMonitoring.weeklyEvents(articles).filter(article =>
-        !keyword || [article, ...article.relatedReports].some(report => gamingSearchText(report).includes(keyword)));
+    for (const button of document.querySelectorAll('[data-gaming-category]')) {
+        const selected = button.dataset.gamingCategory === gamingCategory;
+        button.classList.toggle('active', selected);
+        button.setAttribute('aria-pressed', String(selected));
+    }
+    const matches = window.GamingMonitoring.weeklyEvents(articles).filter(article =>
+        article.event.section === gamingCategory && (!keyword
+            || [article, ...article.relatedReports].some(report => gamingSearchText(report).includes(keyword))));
     for (const section of document.querySelectorAll('[data-gaming-section]')) {
         const key = section.dataset.gamingSection;
-        const matches = events.filter(article => article.event.section === key);
+        section.hidden = key !== gamingCategory;
+        if (section.hidden) continue;
         const expanded = gamingExpandedSections.has(key);
         const ready = monitoringDataMode === 'verified';
         section.querySelector('h3 span').textContent = ready ? matches.length + ' 則' : '';
@@ -2212,6 +2220,7 @@ function renderGamingMonitoring() {
         input.value = value;
     }
     weekly.hidden = gamingShowAll;
+    document.getElementById('gamingWeeklyCategories').hidden = gamingShowAll;
     allNews.hidden = !gamingShowAll;
     const toggle = document.getElementById('gamingViewToggle');
     toggle.setAttribute('aria-expanded', String(gamingShowAll));
@@ -2291,6 +2300,12 @@ function initGamingMonitoringPage() {
     }
     keyword.addEventListener('input', refilter);
     for (const filter of [source, ...advanced]) filter.addEventListener('change', refilter);
+    for (const button of document.querySelectorAll('[data-gaming-category]')) {
+        button.addEventListener('click', () => {
+            gamingCategory = button.dataset.gamingCategory;
+            renderGamingMonitoring();
+        });
+    }
     for (const button of document.querySelectorAll('[data-gaming-mode]')) {
         button.addEventListener('click', () => {
             gamingMode = button.dataset.gamingMode;
