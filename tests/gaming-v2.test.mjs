@@ -74,6 +74,7 @@ test('the gaming page limits display to watchlist companies, platform policies a
         { title: '股東會日期出爐', excerpt: '智冠公告股東會將於下月召開。', sourceKind: 'official_rss' },
         { title: 'Google與Apple因App內第三方支付限制遭韓國裁罰', ruleIds: ['industry-game-store-policy'] },
         { title: 'Steam 調整退款政策', mode: 'platform' },
+        { title: 'Steam 加强游戏上架审核，开发者必须填写最低系统配置', mode: 'platform' },
         { title: 'iOS 開放第三方應用商店', mode: 'platform' },
         { title: 'Google Play 更新上架審核規範', mode: 'platform' },
         { title: '원스토어, 게임 수수료 인하', mode: 'platform' },

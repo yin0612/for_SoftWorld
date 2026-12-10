@@ -104,7 +104,7 @@
     const storeTerms = /抽成|分[潤润]|佣金|費率|费率|服務費|服务费|手[續续][費费]|支付[處处]理[費费]|(?:第三方|替代|外部)[支付付款]{2}|內購|内购|commission|fees?|payments?/i;
     const storeRules = /退(?:款|[費费])|(?:上架|下架|[應应]用程[式序]|[內内]容)(?:[審审]核|[規规][則则]|[規规][範范])|[開开][發发]者(?:[條条]款|[規规][範范]|[協协][議议])|年[齡龄](?:分[級级]|[驗验][證证]|查核)|平台(?:政策|新[規规])|refunds?|developer (?:terms|agreements?)|content moderation|age (?:ratings?|verification)/i;
     const policyChange = /調整|调整|調[降高升]|[調调][低涨漲]|降至|升至|降低|提高|改為|改为|放[寬宽]|[變变]更|新制|新[規规]|政策|制度|取消|裁[罰罚]|[罰罚]款|反[壟垄][斷断]|[強强]制|changes?|reduces?|rules?|polic(?:y|ies)|cuts?|개정|변경|인하/i;
-    const ruleUpdate = /[更修][新訂订]|[實实]施|生效|開放|开放|允[許许]|規[範則]|规[范则]|[條条]款|[協协][議议]|updated?|revis(?:es?|ed|ion)|guidelines|allows?|takes? effect/i;
+    const ruleUpdate = /[更修][新訂订]|[實实]施|生效|開放|开放|允[許许]|規[範則]|规[范则]|[條条]款|[協协][議议]|加[強强]|必[須须]|[強强]制|禁止|updated?|revis(?:es?|ed|ion)|guidelines|allows?|mandatory|requires?|takes? effect/i;
     function policyPlatform(text, title = text) {
         const context = text === title ? text : title + '\n' + text;
         const platform = policyPlatforms.find(([, , pattern]) => pattern.test(context))?.[0];
