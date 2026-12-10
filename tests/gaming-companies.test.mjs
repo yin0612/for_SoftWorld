@@ -4,9 +4,9 @@ import watchlist from '../js/gaming-companies.js';
 
 test('the watchlist groups each company once and retains all report listings', () => {
     const companies = watchlist.groups.flatMap(([, group]) => group);
-    assert.equal(companies.length, 84);
-    assert.equal(new Set(companies.map(company => company.name)).size, 84);
-    assert.equal(companies.flatMap(company => company.tickers).length, 87);
+    assert.equal(companies.length, 80);
+    assert.equal(new Set(companies.map(company => company.name)).size, 80);
+    assert.equal(companies.flatMap(company => company.tickers).length, 83);
     assert.deepEqual(watchlist.focus.map(company => company.name), [
         '網易', '騰訊', '嗶哩嗶哩', 'KAKAO', 'NC Soft', 'Neowiz Holdings', 'KAKAO Games', 'Nexon', 'Gravity'
     ]);
@@ -28,6 +28,9 @@ test('specific aliases keep similar companies and ordinary words separate', () =
         ['NCSoft 與 NEXON 開發新遊', ['NC Soft', 'Nexon']],
         ['GRAVITY公開新 H5 平台「AIWAN」', ['Gravity']],
         ['Gravity and the laws of physics', []],
+        ['91APP*-KY、綠界科技、歐付寶和悠遊卡公司發布公告', []],
+        ['ECPay、OPay 與 EasyCard Corporation（6035）發布財報', []],
+        ['騰訊與綠界科技公告合作', ['騰訊']],
         ['Neowiz 發布新消息', []],
         ['代號 042420 發布財報，Neowiz 同步公告', ['Neowiz Holdings']],
         ['腾讯和哔哩哔哩發行新作', ['騰訊', '嗶哩嗶哩']]

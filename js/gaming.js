@@ -42,13 +42,33 @@
     const gameProducts = products.filter(([label]) => !services.includes(label)).flatMap(([, terms]) => terms);
     const productEvents = [...stages.announce, ...stages.preorder, ...stages.recruit, ...stages.test, ...stages.beta, ...stages.launch, ...stages.planned, ...stages.delay, ...stages.shutdown];
     const ipContext = ['RO仙境傳說', 'RO 仙境傳說', '仙境傳說', 'Ragnarok Online', 'RO FESTA', ...flatProducts, ...companies];
+    const policyPlatforms = [
+        ['Steam', ['Steam', 'Steamworks'], /\bSteam(?:works)?\b/i],
+        ['Apple iOS', ['App Store', 'iOS', 'App內', 'App内', '應用程式內購', '应用内支付'], /(?<!Amazon )(?<!Epic Games )\bApp\s*Store\b|\biOS\b|\bApple\b.{0,48}\bApp\s*[內内]/i],
+        ['Google Play', ['Google Play', 'Play Store'], /\b(?:Google\s*Play|Play\s*Store)\b/i],
+        ['ONE store', ['ONE store', 'ONEstore', '원스토어'], /\bONE\s*store\b|원스토어/i],
+        ['JustPlay', ['JustPlay'], /\bJustPlay\b/i],
+        ['FunOne', ['FunOne'], /\bFunOne\b/i]
+    ];
+    const policyTopics = [
+        '退款', '退費', '退费', '上架審核', '上架审核', '上架規範', '上架规范', '上架政策', '內容審核', '内容审核', '下架規則', '下架规则',
+        '開發者條款', '开发者条款', '開發者規範', '开发者规范', '開發者協議', '开发者协议', '年齡分級', '年龄分级', '年齡驗證', '年龄验证',
+        '平台政策', '平台新規', '平台新规', '廣告政策', '广告政策', '獎勵規則', '奖励规则',
+        '第三方應用商店', '第三方应用商店', '側載', '侧载', '替代商店', '替代應用商店', 'sideloading', 'alternative app stores',
+        'refund', 'refunds', 'developer terms', 'review guidelines', 'content moderation', 'age verification',
+        'advertising policy', 'reward rules', 'commission rate', 'service fees',
+        '수수료', '환불', '이용약관'
+    ];
     const rule = (id, label, groups, folder = 'folder_4') => ({ id, folder_id: folder, display_name: label, scope: 'title_or_lead', required_any_groups: groups, exclude_any: [] });
     const rules = [
         rule('industry-game-release', '產業新聞 市場新遊與發行', [[...gameContext.filter(term => !['遊戲平台','游戏平台'].includes(term)), ...gameProducts], productEvents]),
         rule('industry-game-product', '產業新聞 重點新遊與服務', [flatProducts]),
         rule('competitor-game-event', '競業新聞 遊戲公司事件', [companies, [...productEvents, ...stages.trademark, ...stages.license, ...stages.finance, 'RO FESTA']], 'folder_3'),
         rule('industry-game-ip', '產業新聞 遊戲IP與商標', [ipContext, [...stages.trademark, ...stages.license, 'IP延伸', 'IP新計畫', 'IP新计划', 'IP改編', 'IP改编']]),
-        rule('industry-game-store-policy', '產業新聞 商店抽成與支付規範', [['App Store', 'Google Play', '應用商店', '应用商店', 'App內', 'App内', '應用程式內購', '应用内支付'], [...stages.fees, ...stages.payment, ...stages.enforcement]]),
+        rule('industry-game-store-policy', '產業新聞 遊戲平台政策', [
+            [...policyPlatforms.flatMap(([, terms]) => terms), '應用商店', '应用商店'],
+            [...stages.fees, ...stages.payment, ...stages.enforcement, ...policyTopics]
+        ]),
         rule('industry-game-instant', '產業新聞 即玩與網頁服務', [['Playables', '遊戲角落', 'RO PlayZone', 'RO Play Zone']]),
         rule('industry-game-cloud', '產業新聞 即玩與雲端遊戲', [['遊戲', '游戏'], ['免下載', '免安裝', '免下载', '免安装', 'H5', 'HTML5', '雲端遊戲', '云游戏', '網頁遊戲', '网页游戏']]),
         rule('industry-game-ugc', '產業新聞 玩家創作平台', [['遊戲', '游戏', ...ipContext], stages.ugc]),
@@ -80,16 +100,18 @@
     const shutdown = /停止(?:更新|營運|运营|開發|开发)|結束營運|结束运营|終止營運|终止运营|停[運运]|[關关]服|下架.{0,6}(?:遊戲|游戏)|(?:shut(?:s)? down|end(?:s)? (?:service|support))/i;
     const corporate = /[併并][購购]|收[購购]|(?:宣布|完成|擬|拟|將|将|達成|达成)合[併并]|合[併并](?:案|計[畫划]|協[議议])|[轉转]型計[畫划]|战略转型|策略轉型|事[業业]重[整组組]|[業业][務务]重[整组組]|[組组][織织]重[整组組]|破[產产]|解散|(?:工作室|部門|部门).{0,8}(?:裁撤|關閉|关闭)|\bacqui(?:res?|sition)\b|\bbankruptcy\b/i;
     const ipRights = /(?:售出|出售|取得|[獲获]得|[轉转][讓让]|移[轉转]|轉移|轉手|續約|续约|終止|终止|獨家|独家|簽[訂署下]|签[订署下]).{0,20}(?:IP\s*(?:授[權权]|[權权]利)|版[權权]|授[權权](?:合[約约]|交易)|改[編编][權权])|(?:IP|版[權权]|授[權权]).{0,12}(?:[轉转][讓让]|移[轉转]|轉移|轉手|終止|终止|售予|易主|交易)/i;
-    const store = /App\s*Store|Google\s*Play|Steam|Epic\s*Games\s*Store|PlayStation\s*Store|Nintendo\s*eShop|Xbox\s*(?:Store|Marketplace)|應用商店|应用商店|遊戲商店|游戏商店|遊戲平台|游戏平台/i;
+    const store = /App\s*Store|Google\s*Play|Steam|Epic\s*Games\s*Store|PlayStation\s*Store|Nintendo\s*eShop|Xbox\s*(?:Store|Marketplace)|ONE\s*store|원스토어|JustPlay|FunOne|應用商店|应用商店|遊戲商店|游戏商店|遊戲平台|游戏平台/i;
     const storeTerms = /抽成|分[潤润]|佣金|費率|费率|服務費|服务费|手[續续][費费]|支付[處处]理[費费]|(?:第三方|替代|外部)[支付付款]{2}|內購|内购|commission|fees?|payments?/i;
     const storeRules = /退(?:款|[費费])|(?:上架|下架|[應应]用程[式序]|[內内]容)(?:[審审]核|[規规][則则]|[規规][範范])|[開开][發发]者(?:[條条]款|[規规][範范]|[協协][議议])|年[齡龄](?:分[級级]|[驗验][證证]|查核)|平台(?:政策|新[規规])|refunds?|developer (?:terms|agreements?)|content moderation|age (?:ratings?|verification)/i;
-    const policyChange = /調整|调整|調[降高升]|[調调][低涨漲]|降至|升至|降低|提高|改為|改为|放[寬宽]|[變变]更|新制|新[規规]|政策|制度|取消|裁[罰罚]|[罰罚]款|反[壟垄][斷断]|[強强]制|changes?|reduces?|rules?|polic(?:y|ies)|cuts?/i;
-    const ruleUpdate = /[更修][新訂订]|[實实]施|生效|updated?|revis(?:es?|ed|ion)|takes? effect/i;
-    function policyPlatform(text) {
-        const platform = text.match(store)?.[0]
-            || (/(?:Apple|Google).{0,48}App\s*[內内](?:[購购]|.{0,6}(?:支付|付款))/i.test(text) ? '應用商店' : '');
-        if (platform && ((storeTerms.test(text) && policyChange.test(text))
-            || (storeRules.test(text) && (policyChange.test(text) || ruleUpdate.test(text))))) return platform;
+    const policyChange = /調整|调整|調[降高升]|[調调][低涨漲]|降至|升至|降低|提高|改為|改为|放[寬宽]|[變变]更|新制|新[規规]|政策|制度|取消|裁[罰罚]|[罰罚]款|反[壟垄][斷断]|[強强]制|changes?|reduces?|rules?|polic(?:y|ies)|cuts?|개정|변경|인하/i;
+    const ruleUpdate = /[更修][新訂订]|[實实]施|生效|開放|开放|允[許许]|規[範則]|规[范则]|[條条]款|[協协][議议]|updated?|revis(?:es?|ed|ion)|guidelines|allows?|takes? effect/i;
+    function policyPlatform(text, title = text) {
+        const context = text === title ? text : title + '\n' + text;
+        const platform = policyPlatforms.find(([, , pattern]) => pattern.test(context))?.[0];
+        const hasFeeChange = (storeTerms.test(text) || text.includes('수수료')) && policyChange.test(text);
+        const hasRuleChange = (storeRules.test(text) || has(text, policyTopics))
+            && (policyChange.test(text) || ruleUpdate.test(text));
+        if (platform && (hasFeeChange || hasRuleChange)) return platform;
         return '';
     }
     const marketData = /市[場场](?:規模|规模|占有率|份[額额]|[調调]查|報告|报告)|[產产][業业](?:報告|报告|[規规]模|[產产][值值])|整體消費|整体消费|消[費费]支出|玩家消[費费]|累[計计].{0,12}(?:[內内][購购]|消[費费]|[下載载]|銷量|销量|[營营]收)|lifetime\s+(?:revenue|spending|sales)/i;
@@ -126,7 +148,7 @@
         if (!serviceOnly && events.some(key => ['announce', 'preorder', 'recruit', 'test', 'beta', 'launch', 'planned', 'delay'].includes(key)) && (foundProducts.length || has(text, [...gameContext, ...companies, '新作', '新遊']))) tags.add('new');
         if (events.includes('license')) tags.add('license');
         if (events.includes('trademark') || has(text, ['IP延伸', 'IP改編', 'IP新計畫'])) tags.add('ip');
-        if (policyPlatform(text) || (events.some(key => ['fees', 'payment', 'enforcement'].includes(key)) && has(text, ['App Store', 'Google Play', 'App內', 'App内', '應用商店', '应用商店']))) tags.add('policy');
+        if (weeklyEvent(article)?.stage === 'policy') tags.add('policy');
         if (store.test(text) || has(text, ['發行通路'])) tags.add('store');
         if (has(text, ['Playables', '遊戲角落', 'H5', 'HTML5', '免下載', '免安裝', '雲端遊戲', '云游戏', '網頁遊戲', '网页游戏', 'RO PlayZone', 'RO Play Zone'])) tags.add('instant');
         if (events.includes('ugc') || has(text, ['RAGLAND'])) tags.add('ugc');
@@ -238,7 +260,7 @@
         const gameContext = releaseContext || company || gameMedium.test(text);
         const event = (section, stage, priority, subject, details = {}) => ({ section, stage, priority, subject, market, ...details });
 
-        const policyStore = policyPlatform(text);
+        const policyStore = policyPlatform(text, title);
         if (policyStore) {
             return event('industry', 'policy', 3, policyStore);
         }
@@ -291,7 +313,7 @@
         const ruleIds = ids(article);
         const titleEvent = identifyWeeklyEvent(title, title, ruleIds, article.date || '');
         // A lead can clarify a named subject, but does not supply one for an unrelated headline.
-        const lead = !titleEvent && (namedSubject(title) || quoteSubject(title) || store.test(title) || gameCompanies.some(name => has(title, [name])))
+        const lead = !titleEvent && (namedSubject(title) || quoteSubject(title) || policyPlatforms.some(([, , pattern]) => pattern.test(title)) || gameCompanies.some(name => has(title, [name])))
             ? firstParagraph(article).split('。', 1)[0] : '';
         const leadEvent = lead ? identifyWeeklyEvent(lead, title, ruleIds, article.date || '') : null;
         const meaningfulException = leadEvent && ['corporate', 'rights'].includes(leadEvent.stage);

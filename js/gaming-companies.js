@@ -23,14 +23,10 @@
             ['8044', '網家', ['網路家庭', 'PChome Online']],
             ['8450', '霹靂', ['霹靂國際多媒體', '霹靂多媒體', 'Pili International Multimedia']],
             ['8477', '創業家', ['創業家兄弟', 'Kuobrothers']],
-            ['6741', '91APP*-KY', ['91APP']],
-            ['6763', '綠界科技', ['綠界', 'ECPay']],
             ['7584', '樂意傳播', ['樂意傳播股份有限公司', 'HappyTuk']],
             ['6908', '宏碁遊戲', ['宏碁遊戲-創', 'Acer Gaming']],
             ['6428', '淘米', ['台灣淘米', '臺灣淘米', 'Taiwan Taomee']],
-            ['6473', '美賣', ['美賣科技', 'Meimai']],
-            ['6878', '歐付寶', ['歐付寶電子支付', 'OPay']],
-            ['6035', '悠遊卡', ['悠遊卡公司', '悠遊卡股份有限公司', 'EasyCard Corporation']]
+            ['6473', '美賣', ['美賣科技', 'Meimai']]
         ]],
         ['美國', [
             ['NCTY', '第九城市', ['The9']],
@@ -120,7 +116,7 @@
     const exchangeLabels = { NASDAQ: 'NASDAQ', HKG: '港股', OTCMKTS: '美國 OTC', KRX: '韓國 KOSPI', KOSDAQ: '韓國 KOSDAQ', TYO: '日本東證' };
 
     // Short ordinary words require nearby corporate context. The most specific name is matched first.
-    const contextualNames = new Set(['網龍', '橘子', '辣椒', '傳奇', '地心引力', '數字', '霹靂', '創業家', '淘米', '美賣', '悠遊卡', '完美世界', 'Gravity', 'Aiming']);
+    const contextualNames = new Set(['網龍', '橘子', '辣椒', '傳奇', '地心引力', '數字', '霹靂', '創業家', '淘米', '美賣', '完美世界', 'Gravity', 'Aiming']);
     const corporateContext = /(?:公司|集團|集团|股價|股价|股票|上櫃|上柜|董事|發言人|发言人|財報|财报|股東|股东|子公司|營收|营收|淨利|净利|每股|公[告司]|自[研製制]|代[理營营]|工作室|宣[布佈]|併購|并购|收[購购]|(?:co\.?|corp\.?|ltd\.?|inc\.?)\b)/i;
 
     function normalize(value) {

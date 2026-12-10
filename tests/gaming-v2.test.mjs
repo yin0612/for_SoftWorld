@@ -74,7 +74,12 @@ test('the gaming page limits display to watchlist companies, platform policies a
         { title: '股東會日期出爐', excerpt: '智冠公告股東會將於下月召開。', sourceKind: 'official_rss' },
         { title: 'Google與Apple因App內第三方支付限制遭韓國裁罰', ruleIds: ['industry-game-store-policy'] },
         { title: 'Steam 調整退款政策', mode: 'platform' },
-        { title: 'PlayStation Store 更新開發者條款', mode: 'platform' },
+        { title: 'iOS 開放第三方應用商店', mode: 'platform' },
+        { title: 'Google Play 更新上架審核規範', mode: 'platform' },
+        { title: '원스토어, 게임 수수료 인하', mode: 'platform' },
+        { title: 'JustPlay 更新獎勵規則', mode: 'platform' },
+        { title: 'FunOne 調整平台服務費', mode: 'platform' },
+        { title: 'FunOne 發布公告', excerpt: '即日起調整開發者分潤與費率。', sourceKind: 'official_rss', mode: 'platform' },
         { title: '中國公布新一批國產遊戲版號', mode: 'approval' },
         { title: '《星際城市》遊戲審批撤銷', mode: 'approval' }
     ]) {
@@ -84,6 +89,11 @@ test('the gaming page limits display to watchlist companies, platform policies a
     for (const article of [
         { title: '《陌生星球》正式上市', ruleIds: ['industry-game-release'], source: '騰訊網' },
         { title: 'Steam 週末遊戲特價', ruleIds: ['industry-game-platform'] },
+        { title: 'PlayStation Store 更新開發者條款', ruleIds: ['industry-game-store-policy'] },
+        { title: 'Amazon App Store 調整退款政策', ruleIds: ['industry-game-store-policy'] },
+        { title: 'JustPlay 推出週末遊戲獎勵' },
+        { title: 'FunOne 發布公告', excerpt: '即日起調整開發者分潤與費率。', sourceKind: 'google_news_rss' },
+        { title: '綠界科技、悠遊卡、91APP 公告推動金融服務', ruleIds: ['industry-new-business'] },
         { title: 'Apple Pay信用卡優惠', ruleIds: ['international-fintech'] },
         { title: '遊戲新增內購造型，登上 App Store' },
         { title: '版号发放持续放量，游戏ETF早盘逆势上行', ruleIds: ['industry-cn-game-approval'] },

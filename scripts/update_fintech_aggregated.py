@@ -55,7 +55,8 @@ QUERY_OEN_TERMS = ("應援科技", "應援金流", "Oen", "Oen Tech")
 QUERY_GAME_APPROVAL_TERMS = ("版號", "版号", "遊戲審批", "游戏审批", "网络游戏审批", "網路遊戲審批")
 QUERY_GAME_RELEASE_TERMS = ('"手遊" "事前預約"', '"MMORPG" "測試"', '"手遊" "正式上市"', '"手遊" "新作"')
 QUERY_GAME_IP_TERMS = ('"Gravity" "商標"', '"仙境傳說" "授權"', '"Nexon" "新作"', '"遊戲" "代理"')
-QUERY_GAME_POLICY_TERMS = ('"App Store" "抽成"', '"Google Play" "第三方支付"', '"App Store" "外部付款"', '"Apple" "App內" "裁罰"')
+QUERY_GAME_POLICY_TERMS = ('"Steam"', '"Steamworks"', '"App Store"', '"Apple iOS"', '"Google Play"', '"ONE store"', '"ONEstore"', '"원스토어"', '"JustPlay"', '"FunOne"')
+QUERY_GAME_POLICY_CONTEXT_TERMS = ("政策", "新規", "抽成", "付款", "退款", "審核", "审核", "條款", "条款", "側載", "policy", "guidelines", "commission", "refund", "sideloading", "수수료", "약관", "환불")
 QUERY_GAME_PLATFORM_TERMS = ('"Playables"', '"遊戲角落"', '"RAGLAND"', '"RO PlayZone"')
 QUERY_GAME_PRODUCT_TERMS = ('"RO仙境傳說"', '"RO 仙境傳說"', '"迴響編年史"', '"我在三國當村長"', '"天翼之鍊MOBILE"', '"RO FESTA"')
 AGGREGATE_QUERIES = (
@@ -92,6 +93,8 @@ def google_feed_url(domain: str, start: str, end: str, topic_terms: tuple[str, .
     topic = f"({' OR '.join(topic_terms)}) " if topic_terms else ""
     if topic_terms == QUERY_AI_COMMERCE_TERMS:
         topic += f"({' OR '.join(QUERY_AI_COMMERCE_CONTEXT_TERMS)}) "
+    if topic_terms == QUERY_GAME_POLICY_TERMS:
+        topic += f"({' OR '.join(QUERY_GAME_POLICY_CONTEXT_TERMS)}) "
     site = f"site:{domain} " if domain else ""
     query = f"{site}{topic}after:{start} before:{end_exclusive}"
     source = source or {}
