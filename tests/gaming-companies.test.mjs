@@ -8,10 +8,13 @@ test('the watchlist groups each company once and retains all report listings', (
     assert.equal(new Set(companies.map(company => company.name)).size, 84);
     assert.equal(companies.flatMap(company => company.tickers).length, 87);
     assert.deepEqual(watchlist.focus.map(company => company.name), [
-        '網易', '騰訊', '嗶哩嗶哩', 'KAKAO', 'NC Soft', 'Neowiz Holdings', 'KAKAO Games', 'Nexon'
+        '網易', '騰訊', '嗶哩嗶哩', 'KAKAO', 'NC Soft', 'Neowiz Holdings', 'KAKAO Games', 'Nexon', 'Gravity'
     ]);
     assert.deepEqual(watchlist.focus[1].tickers, ['TCEHY', '0700']);
     assert.deepEqual(watchlist.focus[5].tickers, ['042420']);
+    assert.deepEqual(watchlist.focus[8].quotes, [{
+        label: 'NASDAQ GRVY', url: 'https://www.google.com/finance/quote/GRVY:NASDAQ?hl=zh-TW'
+    }]);
 });
 
 test('specific aliases keep similar companies and ordinary words separate', () => {
@@ -23,6 +26,8 @@ test('specific aliases keep similar companies and ordinary words separate', () =
         ['數字上升，玩家尋找傳奇辣椒道具', []],
         ['光聚晶電（原大宇資訊）公告', ['光聚晶電']],
         ['NCSoft 與 NEXON 開發新遊', ['NC Soft', 'Nexon']],
+        ['GRAVITY公開新 H5 平台「AIWAN」', ['Gravity']],
+        ['Gravity and the laws of physics', []],
         ['Neowiz 發布新消息', []],
         ['代號 042420 發布財報，Neowiz 同步公告', ['Neowiz Holdings']],
         ['腾讯和哔哩哔哩發行新作', ['騰訊', '嗶哩嗶哩']]

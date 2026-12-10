@@ -1998,9 +1998,19 @@ function initFintechMonitoringPage() {
 function isGamingMonitoringArticle(news) {
     const model = window.GamingMonitoring;
     if (model?.isIndex(news) || model?.isAmbiguous(news)) return false;
-    return articleHasAnyMonitoringRule(news, GAMING_RULE_IDS)
-        || Boolean(model?.weeklyEvent(news))
-        || /\bSteam\b/i.test(news.title || '');
+    if (window.GamingCompanies?.mentionedCompanies(news).size) return true;
+    const stage = model?.weeklyEvent(news)?.stage;
+    return stage === 'policy' || stage === 'approval' || stage === 'approval-change'
+        || (articleHasAnyMonitoringRule(news, GAMING_MODE_RULE_IDS.approval) && !model?.isRoutine(news));
+}
+
+function gamingArticleInMode(news, mode) {
+    if (mode === 'all' || articleHasAnyMonitoringRule(news, GAMING_MODE_RULE_IDS[mode])) return true;
+    if (mode !== 'platform' && mode !== 'approval') return false;
+    return [news, ...(news.relatedReports || [])].some(report => {
+        const stage = window.GamingMonitoring?.weeklyEvent(report)?.stage;
+        return mode === 'platform' ? stage === 'policy' : stage === 'approval' || stage === 'approval-change';
+    });
 }
 
 function getGamingCategoryLabels(news) {
@@ -2008,8 +2018,8 @@ function getGamingCategoryLabels(news) {
     if (articleHasAnyMonitoringRule(news, GAMING_MODE_RULE_IDS.softworld)) labels.push('智冠集團與旗下遊戲');
     if (articleHasAnyMonitoringRule(news, GAMING_MODE_RULE_IDS.competitor)) labels.push('遊戲競業');
     if (articleHasAnyMonitoringRule(news, GAMING_MODE_RULE_IDS.mobile)) labels.push('高營收手遊');
-    if (articleHasAnyMonitoringRule(news, GAMING_MODE_RULE_IDS.platform)) labels.push('平台／主機／電競');
-    if (articleHasAnyMonitoringRule(news, GAMING_MODE_RULE_IDS.approval)) labels.push('中國遊戲版號與審批');
+    if (gamingArticleInMode(news, 'platform')) labels.push('平台／主機／電競');
+    if (gamingArticleInMode(news, 'approval')) labels.push('中國遊戲版號與審批');
     return labels.length ? labels : ['遊戲產業'];
 }
 
@@ -2196,7 +2206,7 @@ function renderGamingWeekly(articles, keyword, company) {
 
 function gamingFilterState() {
     const value = id => document.getElementById(id)?.value || '';
-    return { mode: gamingMode, topic: gamingTopic, market: value('gamingMarketFilter'), platform: value('gamingPlatformFilter'), event: value('gamingEventFilter'), content: value('gamingContentFilter') };
+    return { market: value('gamingMarketFilter'), platform: value('gamingPlatformFilter'), event: value('gamingEventFilter'), content: value('gamingContentFilter') };
 }
 
 function refreshGamingAdvanced(articles) {
@@ -2247,7 +2257,7 @@ function renderGamingAllNews(articles, keyword, company) {
     updateGamingModeButtons();
     const allArticles = model.groupArticles(articles).filter(article => gamingMatchesCompany(article, company))
         .sort((a, b) => String(b.publishedAt || b.date).localeCompare(String(a.publishedAt || a.date)));
-    const modeArticles = allArticles.filter(article => gamingMode === 'all' || articleHasAnyMonitoringRule(article, GAMING_MODE_RULE_IDS[gamingMode]));
+    const modeArticles = allArticles.filter(article => gamingArticleInMode(article, gamingMode));
     refreshMonitoringSourceOptions('gamingSourceFilter', modeArticles.flatMap(article => [article, ...(article.relatedReports || [])]));
     refreshGamingAdvanced(modeArticles);
 
@@ -2258,7 +2268,7 @@ function renderGamingAllNews(articles, keyword, company) {
     const filtered = modeArticles.filter(article =>
         (!selectedSource || [article, ...(article.relatedReports || [])].some(report => report.source === selectedSource))
         && (!keyword || [article, ...(article.relatedReports || [])].some(report => gamingSearchText(report).includes(keyword)))
-        && model.matches(article, { ...state, topic: '' }));
+        && model.matches(article, state));
     renderGamingKeywordPills(filtered);
     const selected = filtered.filter(article => !gamingTopic || model.classify(article).topics.includes(gamingTopic));
     const active = document.getElementById('gamingActiveFilters');

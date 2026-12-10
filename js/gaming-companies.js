@@ -114,7 +114,8 @@
         ['NC Soft', [['KRX', '036570']]],
         ['Neowiz Holdings', [['KOSDAQ', '042420']]],
         ['KAKAO Games', [['KOSDAQ', '293490']]],
-        ['Nexon', [['TYO', '3659']]]
+        ['Nexon', [['TYO', '3659']]],
+        ['Gravity', [['NASDAQ', 'GRVY']]]
     ];
     const exchangeLabels = { NASDAQ: 'NASDAQ', HKG: '港股', OTCMKTS: '美國 OTC', KRX: '韓國 KOSPI', KOSDAQ: '韓國 KOSDAQ', TYO: '日本東證' };
 
@@ -177,7 +178,8 @@
             for (const match of text.matchAll(namePattern)) {
                 const { name, contextual } = aliasEntries.get(match[0]);
                 const context = text.slice(Math.max(0, match.index - 12), match.index + match[0].length + 12);
-                if (!contextual || corporateContext.test(context)) result.add(name);
+                const gravityAction = name === 'Gravity' && /^\s*(?:授[權权]|申請商標|申请商标|公開|公开|推出|[發发][布佈行]|開發|开发)/.test(text.slice(match.index + match[0].length));
+                if (!contextual || corporateContext.test(context) || gravityAction) result.add(name);
             }
             for (const [, prefix, parentheses] of text.matchAll(tickerPattern)) {
                 const name = byTicker.get(prefix || parentheses);

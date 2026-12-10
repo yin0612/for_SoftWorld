@@ -68,7 +68,7 @@
         softworld: [['business', '集團與公司營運'], ['new', '旗下遊戲新作'], ['operation', '既有遊戲營運'], ['license', '代理與授權合作'], ['ip', 'IP延伸'], ['mycard', 'MyCard遊戲通路與服務'], ['other', '其他集團消息']],
         competitor: [['tw', '台灣遊戲同業'], ['global', '國際遊戲同業'], ['new', '新作與發行'], ['license', '代理與營運合作'], ['ip', 'IP授權與商標'], ['business', '營收與公司營運'], ['corporate', '併購投資與重大異動']],
         mobile: [['new', '新作與地區發行'], ['operation', '重大改版與營運'], ['activity', 'IP聯動與活動'], ['metrics', '榜單與商業表現'], ['shutdown', '停運與重大異動']],
-        platform: [['store', '遊戲商店與發行通路'], ['console', '主機與PC平台'], ['esports', '電競聯賽與賽事'], ['instant', '即玩／網頁／雲端遊戲'], ['ugc', 'UGC與創作平台'], ['policy', '抽成與支付政策'], ['money', '廣告分潤與平台變現'], ['tech', '遊戲技術與服務']],
+        platform: [['store', '遊戲商店與發行通路'], ['console', '主機與PC平台'], ['esports', '電競聯賽與賽事'], ['instant', '即玩／網頁／雲端遊戲'], ['ugc', 'UGC與創作平台'], ['policy', '平台政策'], ['money', '廣告分潤與平台變現'], ['tech', '遊戲技術與服務']],
         approval: [['domestic', '國產遊戲新增'], ['import', '進口遊戲新增'], ['change', '審批變更'], ['revoke', '審批撤銷']]
     };
     const eventLabels = { announce: '新作公開', preorder: '事前預約', recruit: '測試招募', test: '封測／內測', beta: '公測', launch: '正式上市', planned: '預計推出', delay: '延期', shutdown: '停運', license: '代理／授權', trademark: '商標消息', ugc: '玩家創作', fees: '費率調整', payment: '支付方式', enforcement: '監管／異議', money: '平台變現', finance: '公司營運', metrics: '數據觀察' };
@@ -80,9 +80,18 @@
     const shutdown = /停止(?:更新|營運|运营|開發|开发)|結束營運|结束运营|終止營運|终止运营|停[運运]|[關关]服|下架.{0,6}(?:遊戲|游戏)|(?:shut(?:s)? down|end(?:s)? (?:service|support))/i;
     const corporate = /[併并][購购]|收[購购]|(?:宣布|完成|擬|拟|將|将|達成|达成)合[併并]|合[併并](?:案|計[畫划]|協[議议])|[轉转]型計[畫划]|战略转型|策略轉型|事[業业]重[整组組]|[業业][務务]重[整组組]|[組组][織织]重[整组組]|破[產产]|解散|(?:工作室|部門|部门).{0,8}(?:裁撤|關閉|关闭)|\bacqui(?:res?|sition)\b|\bbankruptcy\b/i;
     const ipRights = /(?:售出|出售|取得|[獲获]得|[轉转][讓让]|移[轉转]|轉移|轉手|續約|续约|終止|终止|獨家|独家|簽[訂署下]|签[订署下]).{0,20}(?:IP\s*(?:授[權权]|[權权]利)|版[權权]|授[權权](?:合[約约]|交易)|改[編编][權权])|(?:IP|版[權权]|授[權权]).{0,12}(?:[轉转][讓让]|移[轉转]|轉移|轉手|終止|终止|售予|易主|交易)/i;
-    const store = /App\s*Store|Google\s*Play|Steam|Epic\s*Games\s*Store|應用商店|应用商店|遊戲商店|游戏商店|遊戲平台|游戏平台/i;
+    const store = /App\s*Store|Google\s*Play|Steam|Epic\s*Games\s*Store|PlayStation\s*Store|Nintendo\s*eShop|Xbox\s*(?:Store|Marketplace)|應用商店|应用商店|遊戲商店|游戏商店|遊戲平台|游戏平台/i;
     const storeTerms = /抽成|分[潤润]|佣金|費率|费率|服務費|服务费|手[續续][費费]|支付[處处]理[費费]|(?:第三方|替代|外部)[支付付款]{2}|內購|内购|commission|fees?|payments?/i;
-    const policyChange = /調整|调整|調[降高升]|[調调][低涨漲]|降至|升至|降低|提高|改為|改为|放[寬宽]|[變变]更|新制|新[規规]|政策|制度|取消|裁[罰罚]|[罰罚]款|反[壟垄][斷断]|[強强]制|changes?|reduces?|rules?|policy|cuts?/i;
+    const storeRules = /退(?:款|[費费])|(?:上架|下架|[應应]用程[式序]|[內内]容)(?:[審审]核|[規规][則则]|[規规][範范])|[開开][發发]者(?:[條条]款|[規规][範范]|[協协][議议])|年[齡龄](?:分[級级]|[驗验][證证]|查核)|平台(?:政策|新[規规])|refunds?|developer (?:terms|agreements?)|content moderation|age (?:ratings?|verification)/i;
+    const policyChange = /調整|调整|調[降高升]|[調调][低涨漲]|降至|升至|降低|提高|改為|改为|放[寬宽]|[變变]更|新制|新[規规]|政策|制度|取消|裁[罰罚]|[罰罚]款|反[壟垄][斷断]|[強强]制|changes?|reduces?|rules?|polic(?:y|ies)|cuts?/i;
+    const ruleUpdate = /[更修][新訂订]|[實实]施|生效|updated?|revis(?:es?|ed|ion)|takes? effect/i;
+    function policyPlatform(text) {
+        const platform = text.match(store)?.[0]
+            || (/(?:Apple|Google).{0,48}App\s*[內内](?:[購购]|.{0,6}(?:支付|付款))/i.test(text) ? '應用商店' : '');
+        if (platform && ((storeTerms.test(text) && policyChange.test(text))
+            || (storeRules.test(text) && (policyChange.test(text) || ruleUpdate.test(text))))) return platform;
+        return '';
+    }
     const marketData = /市[場场](?:規模|规模|占有率|份[額额]|[調调]查|報告|报告)|[產产][業业](?:報告|报告|[規规]模|[產产][值值])|整體消費|整体消费|消[費费]支出|玩家消[費费]|累[計计].{0,12}(?:[內内][購购]|消[費费]|[下載载]|銷量|销量|[營营]收)|lifetime\s+(?:revenue|spending|sales)/i;
     const debutData = /(?:首[日週周月]|上[線线]首|上市首|開服首|开服首|預[購购]).{0,14}(?:成[績绩]|銷量|销量|突破|超過|超过|[銷销]售|[營营]收|玩家|[下載载]|套|人)|\b(?:opening week|launch week|day one)\b/i;
     const releaseDate = /(?:上市|上[線线]|[發发]售|[發发]行|推出|登[陸陆]|[開开]服)(?:日期|日(?!本)|[時时][間间])|[定敲][檔档]|release date/i;
@@ -117,8 +126,8 @@
         if (!serviceOnly && events.some(key => ['announce', 'preorder', 'recruit', 'test', 'beta', 'launch', 'planned', 'delay'].includes(key)) && (foundProducts.length || has(text, [...gameContext, ...companies, '新作', '新遊']))) tags.add('new');
         if (events.includes('license')) tags.add('license');
         if (events.includes('trademark') || has(text, ['IP延伸', 'IP改編', 'IP新計畫'])) tags.add('ip');
-        if (events.some(key => ['fees', 'payment', 'enforcement'].includes(key)) && has(text, ['App Store', 'Google Play', 'App內', 'App内', '應用商店', '应用商店'])) tags.add('policy');
-        if (has(text, ['App Store', 'Google Play', 'Steam', 'Epic Games Store', '發行通路'])) tags.add('store');
+        if (policyPlatform(text) || (events.some(key => ['fees', 'payment', 'enforcement'].includes(key)) && has(text, ['App Store', 'Google Play', 'App內', 'App内', '應用商店', '应用商店']))) tags.add('policy');
+        if (store.test(text) || has(text, ['發行通路'])) tags.add('store');
         if (has(text, ['Playables', '遊戲角落', 'H5', 'HTML5', '免下載', '免安裝', '雲端遊戲', '云游戏', '網頁遊戲', '网页游戏', 'RO PlayZone', 'RO Play Zone'])) tags.add('instant');
         if (events.includes('ugc') || has(text, ['RAGLAND'])) tags.add('ugc');
         if (tags.has('ugc') || tags.has('instant') || has(text, ['新平台', '新服務', '新服务', '試營運', '试运营'])) tags.add('service');
@@ -135,7 +144,7 @@
         if (has(text, ['VR', 'AR', '美術外包', '美術代工', '遊戲引擎', '游戏引擎', '遊戲技術'])) tags.add('tech');
         if (has(text, companies.filter(term => !['紅心辣椒', '昱泉國際'].includes(term))) || ruleIds.includes('competitor-global-game')) tags.add('global');
         if (has(text, ['紅心辣椒', '昱泉', '遊戲橘子', '宇峻奧汀', '網銀國際', '傳奇網路']) || ruleIds.includes('competitor-tw-game')) tags.add('tw');
-        if (parents.includes('approval')) {
+        if (parents.includes('approval') || ['approval', 'approval-change'].includes(weeklyEvent(article)?.stage)) {
             if (has(text, ['國產', '国产'])) tags.add('domestic');
             if (has(text, ['進口', '进口'])) tags.add('import');
             if (has(text, ['變更', '变更'])) tags.add('change');
@@ -229,8 +238,9 @@
         const gameContext = releaseContext || company || gameMedium.test(text);
         const event = (section, stage, priority, subject, details = {}) => ({ section, stage, priority, subject, market, ...details });
 
-        if (platform && storeTerms.test(text) && policyChange.test(text)) {
-            return event('industry', 'policy', 3, platform);
+        const policyStore = policyPlatform(text);
+        if (policyStore) {
+            return event('industry', 'policy', 3, policyStore);
         }
         if (!routineReport.test(title) && approvalEvent.test(text) && (ruleIds.includes('industry-cn-game-approval') || /遊戲|游戏|國產|国产|進口|进口|國家新聞出版署|国家新闻出版署/.test(text))
             && /公布|下[發发]|[獲获]批|[過过][審审]|[發发]放|批准|通[過过]|新[規规]|[變变]更|[撤吊][銷销]|[審审]批信息/.test(text)) {
@@ -281,7 +291,7 @@
         const ruleIds = ids(article);
         const titleEvent = identifyWeeklyEvent(title, title, ruleIds, article.date || '');
         // A lead can clarify a named subject, but does not supply one for an unrelated headline.
-        const lead = !titleEvent && (namedSubject(title) || quoteSubject(title) || gameCompanies.some(name => has(title, [name])))
+        const lead = !titleEvent && (namedSubject(title) || quoteSubject(title) || store.test(title) || gameCompanies.some(name => has(title, [name])))
             ? firstParagraph(article).split('。', 1)[0] : '';
         const leadEvent = lead ? identifyWeeklyEvent(lead, title, ruleIds, article.date || '') : null;
         const meaningfulException = leadEvent && ['corporate', 'rights'].includes(leadEvent.stage);

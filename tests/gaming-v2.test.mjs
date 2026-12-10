@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 import gaming from '../js/gaming.js';
+import watchlist from '../js/gaming-companies.js';
 import {configuredRules,evaluateRule} from '../worker/src/rule-engine.mjs';
 import {backfillArticle,backfillSql} from '../scripts/reclassify_gaming.mjs';
 const config=JSON.parse(fs.readFileSync(new URL('../config/monitoring_rules.json',import.meta.url),'utf8'));
@@ -22,7 +23,7 @@ const cases=[
     ['Gravity公開RAGLAND玩家創作平台，提供免寫程式工具','platform','ugc'],
     ['Game Tech公開網頁服務RO PlayZone，預計明年試營運','platform','instant']
 ];
-test('13 requested scenarios enter the gaming page and their detailed filters',()=>{
+test('13 requested scenarios match the collection rules and detailed filters',()=>{
     for(const [title,parent,topic] of cases){
         const hits=rules.filter(rule=>evaluateRule({title},rule).matched).map(rule=>rule.id);
         const article={title,ruleIds:hits};
@@ -60,13 +61,35 @@ test('snapshot and D1 backfill preserve approvals, provenance and reject protect
     assert.match(backfillSql([row]),/ON CONFLICT\(article_id,rule_id\) DO NOTHING/);
     assert.equal(backfillArticle({...row,review_status:'rejected'}),null);
 });
-test('frontend keeps all five modes and includes new thematic rules',()=>{
-    const context=vm.createContext({document:{addEventListener(){}},window:{GamingMonitoring:gaming},console});
-    vm.runInContext(fs.readFileSync(new URL('../js/app.js',import.meta.url),'utf8'),context);
-    for(const id of gaming.allRuleIds) assert.equal(context.isGamingMonitoringArticle({ruleIds:[id],title:'有效文章'}),true,id);
-    assert.equal(context.isGamingMonitoringArticle({ruleIds:['industry-game-platform'],title:'標籤: Xbox雲端遊戲'}),false);
+test('collection retains the five modes and thematic rules',()=>{
     assert.deepEqual(Object.keys(gaming.parentRules),['softworld','competitor','mobile','platform','approval']);
     for(const definition of gaming.rules) assert.deepEqual(config.rules.find(rule=>rule.id===definition.id).required_any_groups,definition.required_any_groups);
+});
+
+test('the gaming page limits display to watchlist companies, platform policies and game approvals', () => {
+    const context = vm.createContext({ document: { addEventListener() {} }, window: { GamingMonitoring: gaming, GamingCompanies: watchlist }, console });
+    vm.runInContext(fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8'), context);
+    for (const article of [
+        { title: '騰訊公告董事會決議', ruleIds: ['industry-new-business'] },
+        { title: '股東會日期出爐', excerpt: '智冠公告股東會將於下月召開。', sourceKind: 'official_rss' },
+        { title: 'Google與Apple因App內第三方支付限制遭韓國裁罰', ruleIds: ['industry-game-store-policy'] },
+        { title: 'Steam 調整退款政策', mode: 'platform' },
+        { title: 'PlayStation Store 更新開發者條款', mode: 'platform' },
+        { title: '中國公布新一批國產遊戲版號', mode: 'approval' },
+        { title: '《星際城市》遊戲審批撤銷', mode: 'approval' }
+    ]) {
+        assert.ok(context.isGamingMonitoringArticle(article), article.title);
+        if (article.mode) assert.ok(context.gamingArticleInMode(article, article.mode), article.title);
+    }
+    for (const article of [
+        { title: '《陌生星球》正式上市', ruleIds: ['industry-game-release'], source: '騰訊網' },
+        { title: 'Steam 週末遊戲特價', ruleIds: ['industry-game-platform'] },
+        { title: 'Apple Pay信用卡優惠', ruleIds: ['international-fintech'] },
+        { title: '遊戲新增內購造型，登上 App Store' },
+        { title: '版号发放持续放量，游戏ETF早盘逆势上行', ruleIds: ['industry-cn-game-approval'] },
+        { title: '標籤: 智冠公告' },
+        { title: '意藍新增產業商情資料庫', ruleIds: ['softworld-brand'] }
+    ]) assert.equal(context.isGamingMonitoringArticle(article), false, article.title);
 });
 test('exact same-day syndicated headlines group without merging products, markets or lifecycle events',()=>{
     const rows=gaming.groupArticles([
@@ -79,9 +102,7 @@ test('exact same-day syndicated headlines group without merging products, market
     assert.ok(rows[0].ruleIds.includes('industry-game-instant'));
 });
 
-test('weekly selections cover the proposal examples and keep routine coverage in all news', () => {
-    const context = vm.createContext({ document: { addEventListener() {} }, window: { GamingMonitoring: gaming }, console });
-    vm.runInContext(fs.readFileSync(new URL('../js/app.js', import.meta.url), 'utf8'), context);
+test('weekly selection classifies proposal examples and skips routine coverage', () => {
     const expected = [
         ['《瑪奇Mobile》開放事前預約，確定台港澳上市日', 'release', 'date'],
         ['《仙劍奇俠傳四：重製版》公布中國上市日及預購成績', 'release', 'date'],
@@ -91,7 +112,6 @@ test('weekly selections cover the proposal examples and keep routine coverage in
     ];
     for (const [title, section, stage] of expected) {
         const article = { title, date: '2026-12-07', sourceKind: 'google_news_rss' };
-        assert.equal(context.isGamingMonitoringArticle(article), true, title);
         assert.equal(gaming.weeklyEvent(article)?.section, section, title);
         assert.equal(gaming.weeklyEvent(article)?.stage, stage, title);
     }
@@ -100,10 +120,8 @@ test('weekly selections cover the proposal examples and keep routine coverage in
     for (const title of ['《絕區零》快閃活動、周邊公開', '皮克敏攻略', 'Steam 特價']) {
         const article = { title, ruleIds: ['mobile-game-watchlist'] };
         assert.equal(gaming.weeklyEvent(article), null, title);
-        assert.equal(context.isGamingMonitoringArticle(article), true, title);
         assert.ok(!gaming.classify(article).events.includes('announce'), title);
     }
-    assert.equal(context.isGamingMonitoringArticle({ title: '意藍新增產業商情資料庫', ruleIds: ['softworld-brand'] }), false);
 });
 
 test('weekly selection distinguishes scheduled releases, promotional leads and business exceptions', () => {
