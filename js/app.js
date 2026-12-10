@@ -2164,14 +2164,19 @@ function getGamingDateRange() {
     return { min: from, max: to, from: dateFrom > dateTo ? dateTo : dateFrom, to: dateTo };
 }
 
-function renderGamingWeekly(articles, keyword) {
+function gamingMatchesCompany(article, company) {
+    if (!company) return true;
+    return [article, ...(article.relatedReports || [])].some(report => window.GamingCompanies.mentionedCompanies(report).has(company));
+}
+
+function renderGamingWeekly(articles, keyword, company) {
     for (const button of document.querySelectorAll('[data-gaming-category]')) {
         const selected = button.dataset.gamingCategory === gamingCategory;
         button.classList.toggle('active', selected);
         button.setAttribute('aria-pressed', String(selected));
     }
     const matches = window.GamingMonitoring.weeklyEvents(articles).filter(article =>
-        article.event.section === gamingCategory && (!keyword
+        article.event.section === gamingCategory && gamingMatchesCompany(article, company) && (!keyword
             || [article, ...article.relatedReports].some(report => gamingSearchText(report).includes(keyword))));
     for (const section of document.querySelectorAll('[data-gaming-section]')) {
         const key = section.dataset.gamingSection;
@@ -2229,17 +2234,18 @@ function renderGamingMonitoring() {
     const articles = monitoringNews.filter(article => article.date >= range.from && article.date <= range.to
         && isGamingMonitoringArticle(article));
     const keyword = document.getElementById('gamingKeywordFilter').value.trim().normalize('NFKC').toLowerCase();
-    if (gamingShowAll) renderGamingAllNews(articles, keyword);
-    else renderGamingWeekly(articles, keyword);
+    const company = document.getElementById('gamingCompanyFilter').value;
+    if (gamingShowAll) renderGamingAllNews(articles, keyword, company);
+    else renderGamingWeekly(articles, keyword, company);
 }
 
-function renderGamingAllNews(articles, keyword) {
+function renderGamingAllNews(articles, keyword, company) {
     const grid = document.getElementById('gamingNewsGrid');
     const resultCount = document.getElementById('gamingResultCount');
     const loadMore = document.getElementById('gamingLoadMore');
     const model = window.GamingMonitoring;
     updateGamingModeButtons();
-    const allArticles = model.groupArticles(articles)
+    const allArticles = model.groupArticles(articles).filter(article => gamingMatchesCompany(article, company))
         .sort((a, b) => String(b.publishedAt || b.date).localeCompare(String(a.publishedAt || a.date)));
     const modeArticles = allArticles.filter(article => gamingMode === 'all' || articleHasAnyMonitoringRule(article, GAMING_MODE_RULE_IDS[gamingMode]));
     refreshMonitoringSourceOptions('gamingSourceFilter', modeArticles.flatMap(article => [article, ...(article.relatedReports || [])]));
@@ -2248,7 +2254,7 @@ function renderGamingAllNews(articles, keyword) {
     const selectedSource = document.getElementById('gamingSourceFilter').value;
     const state = gamingFilterState();
     const clearButton = document.getElementById('gamingClearFilters');
-    clearButton.disabled = gamingMode === 'all' && !selectedSource && !keyword && !gamingTopic && !state.market && !state.platform && !state.event && !state.content;
+    clearButton.disabled = gamingMode === 'all' && !company && !selectedSource && !keyword && !gamingTopic && !state.market && !state.platform && !state.event && !state.content;
     const filtered = modeArticles.filter(article =>
         (!selectedSource || [article, ...(article.relatedReports || [])].some(report => report.source === selectedSource))
         && (!keyword || [article, ...(article.relatedReports || [])].some(report => gamingSearchText(report).includes(keyword)))
@@ -2257,7 +2263,7 @@ function renderGamingAllNews(articles, keyword) {
     const selected = filtered.filter(article => !gamingTopic || model.classify(article).topics.includes(gamingTopic));
     const active = document.getElementById('gamingActiveFilters');
     active.textContent = [getGamingModeLabel(), (model.topics[gamingMode] || []).find(([id]) => id === gamingTopic)?.[1],
-        selectedSource, keyword && '搜尋「' + keyword + '」', state.market, state.platform,
+        company, selectedSource, keyword && '搜尋「' + keyword + '」', state.market, state.platform,
         model.eventLabels[state.event], state.content && document.getElementById('gamingContentFilter').selectedOptions[0]?.textContent]
         .filter(Boolean).join(' ／ ');
 
@@ -2270,15 +2276,44 @@ function renderGamingAllNews(articles, keyword) {
 
 function getGamingModeLabel() { return ({ all: '全部遊戲產業', softworld: '智冠集團與旗下遊戲', competitor: '遊戲競業', mobile: '高營收手遊', platform: '平台、主機與電競', approval: '中國遊戲版號與審批' })[gamingMode]; }
 
+function initGamingCompanyOptions(select) {
+    const model = window.GamingCompanies;
+    if (!model) return;
+    for (const [label, companies] of model.groups) {
+        const group = document.createElement('optgroup');
+        group.label = label;
+        for (const { name, tickers } of companies) {
+            group.append(new Option(name + '（' + tickers.join('／') + '）', name));
+        }
+        select.append(group);
+    }
+    const quotes = document.getElementById('gamingStockQuotes');
+    for (const company of model.focus) {
+        const item = document.createElement('li');
+        item.append(gamingTextElement('strong', company.name));
+        const links = document.createElement('div');
+        for (const quote of company.quotes) {
+            const link = gamingArticleLink(quote.label, quote.url);
+            link.setAttribute('aria-label', company.name + ' ' + quote.label + ' 股價');
+            links.append(link);
+        }
+        item.append(links);
+        quotes.append(item);
+    }
+    document.getElementById('gamingStockWatch').hidden = false;
+}
+
 function initGamingMonitoringPage() {
     const toggle = document.getElementById('gamingViewToggle');
     if (!toggle || toggle.dataset.bound) return;
     toggle.dataset.bound = 'true';
     const keyword = document.getElementById('gamingKeywordFilter');
+    const company = document.getElementById('gamingCompanyFilter');
     const source = document.getElementById('gamingSourceFilter');
     const clear = document.getElementById('gamingClearFilters');
     const advanced = ['gamingMarketFilter', 'gamingPlatformFilter', 'gamingEventFilter', 'gamingContentFilter']
         .map(id => document.getElementById(id));
+    initGamingCompanyOptions(company);
     const refilter = () => {
         gamingPage = 1;
         gamingExpandedSections.clear();
@@ -2299,7 +2334,7 @@ function initGamingMonitoringPage() {
         });
     }
     keyword.addEventListener('input', refilter);
-    for (const filter of [source, ...advanced]) filter.addEventListener('change', refilter);
+    for (const filter of [company, source, ...advanced]) filter.addEventListener('change', refilter);
     for (const button of document.querySelectorAll('[data-gaming-category]')) {
         button.addEventListener('click', () => {
             gamingCategory = button.dataset.gamingCategory;
@@ -2324,7 +2359,7 @@ function initGamingMonitoringPage() {
     clear.addEventListener('click', () => {
         gamingMode = 'all';
         gamingTopic = '';
-        for (const filter of [source, keyword, ...advanced]) filter.value = '';
+        for (const filter of [company, source, keyword, ...advanced]) filter.value = '';
         refilter();
     });
     document.getElementById('gamingLoadMoreBtn').addEventListener('click', () => {

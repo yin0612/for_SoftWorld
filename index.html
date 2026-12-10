@@ -23,7 +23,7 @@
     <link rel="stylesheet" href="css/index.css?v=20260929_06">
     <link rel="stylesheet" href="css/components.css?v=20261005_02">
     <link rel="stylesheet" href="css/animations.css?v=20260929_01">
-    <link rel="stylesheet" href="css/enhancements.css?v=20261208_01">
+    <link rel="stylesheet" href="css/enhancements.css?v=20261210_01">
 
     <!-- Favicon -->
     <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📡</text></svg>">
@@ -382,6 +382,11 @@
 
             <p class="fintech-monitoring-summary fintech-summary-state gaming-update-status" id="gamingMonitoringSummary" role="status">正在讀取遊戲產業新聞</p>
 
+            <details class="fintech-glossary" id="gamingStockWatch" hidden>
+                <summary class="fintech-glossary-toggle">海外同業股價重點</summary>
+                <ul class="fintech-glossary-content gaming-stock-quotes" id="gamingStockQuotes"></ul>
+            </details>
+
             <div class="fintech-toolbar">
                 <div class="fintech-mode-buttons gaming-mode-buttons" id="gamingWeeklyCategories" role="group" aria-label="本期選題分類">
                     <button class="fintech-mode-button gaming-mode-button active" type="button" data-gaming-category="release" aria-controls="gamingReleaseSection" aria-pressed="true">市場新遊動態</button>
@@ -390,6 +395,7 @@
                 <div class="fintech-filter-controls gaming-search">
                     <label>起始日期 <input class="filter-input" id="gamingDateFrom" type="date"></label>
                     <label>結束日期 <input class="filter-input" id="gamingDateTo" type="date"></label>
+                    <label>公司 <select class="filter-select" id="gamingCompanyFilter"><option value="">全部公司</option></select></label>
                     <label>搜尋新聞 <input class="filter-input fintech-keyword-input" id="gamingKeywordFilter" type="search" placeholder="標題、摘要、來源或命中詞"></label>
                     <button class="btn btn-secondary btn-sm" type="button" id="gamingViewToggle" aria-controls="gamingAllNews" aria-expanded="false">查看全部新聞</button>
                 </div>
@@ -778,6 +784,7 @@
     <script src="js/refresh.js?v=20261120_01"></script>
     <script src="js/monitoring.js?v=20261120_01"></script>
     <script src="js/gaming.js?v=20261207_01"></script>
-    <script src="js/app.js?v=20261208_03"></script>
+    <script src="js/gaming-companies.js?v=20261210_01"></script>
+    <script src="js/app.js?v=20261210_01"></script>
 </body>
 </html>

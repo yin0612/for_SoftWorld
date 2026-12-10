@@ -1,0 +1,40 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import watchlist from '../js/gaming-companies.js';
+
+test('the watchlist groups each company once and retains all report listings', () => {
+    const companies = watchlist.groups.flatMap(([, group]) => group);
+    assert.equal(companies.length, 84);
+    assert.equal(new Set(companies.map(company => company.name)).size, 84);
+    assert.equal(companies.flatMap(company => company.tickers).length, 87);
+    assert.deepEqual(watchlist.focus.map(company => company.name), [
+        '網易', '騰訊', '嗶哩嗶哩', 'KAKAO', 'NC Soft', 'Neowiz Holdings', 'KAKAO Games', 'Nexon'
+    ]);
+    assert.deepEqual(watchlist.focus[1].tickers, ['TCEHY', '0700']);
+    assert.deepEqual(watchlist.focus[5].tickers, ['042420']);
+});
+
+test('specific aliases keep similar companies and ordinary words separate', () => {
+    const cases = [
+        ['Kakao Games 與 Com2uS Holdings 公布財報', ['KAKAO Games', 'Com2uS Holdings']],
+        ['카카오게임즈 股價與 Kakao Corp 財報', ['KAKAO Games', 'KAKAO']],
+        ['網龍在線推出新作', ['網龍在線']],
+        ['中華網龍推出新作，股價回升', ['網龍']],
+        ['數字上升，玩家尋找傳奇辣椒道具', []],
+        ['光聚晶電（原大宇資訊）公告', ['光聚晶電']],
+        ['NCSoft 與 NEXON 開發新遊', ['NC Soft', 'Nexon']],
+        ['Neowiz 發布新消息', []],
+        ['代號 042420 發布財報，Neowiz 同步公告', ['Neowiz Holdings']],
+        ['腾讯和哔哩哔哩發行新作', ['騰訊', '嗶哩嗶哩']]
+    ];
+    for (const [title, expected] of cases) {
+        assert.deepEqual([...watchlist.mentionedCompanies({ title })], expected, title);
+    }
+});
+
+test('company detection reads the official RSS lead and ignores Google fallback text', () => {
+    const title = '遊戲正式上市';
+    const excerpt = '網易宣布推出新作。\n\nNexon 本週另有公告。';
+    assert.deepEqual([...watchlist.mentionedCompanies({ title, excerpt, sourceKind: 'official_rss' })], ['網易']);
+    assert.equal(watchlist.mentionedCompanies({ title, excerpt, sourceKind: 'google_news_rss' }).size, 0);
+});

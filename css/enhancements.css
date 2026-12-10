@@ -1209,7 +1209,18 @@ mark {
 .gaming-search label { display: grid; gap: .3rem; font-size: .88rem; }
 .gaming-search label:has(input[type="search"]) { flex: 1; }
 .gaming-search input { width: 100%; min-width: 0; }
+#gamingCompanyFilter { width: 100%; max-width: 16rem; min-width: 0; }
 .gaming-search button { min-height: 2.65rem; }
+.gaming-stock-quotes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: 12px 20px;
+  list-style: none;
+}
+.gaming-stock-quotes li { min-width: 0; }
+.gaming-stock-quotes strong { display: block; }
+.gaming-stock-quotes li div { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.gaming-stock-quotes a { color: var(--primary); text-decoration: underline; }
 .gaming-update-status {
   margin-bottom: 22px;
   border-color: var(--primary-border);
@@ -1269,6 +1280,7 @@ mark {
 
 @media (max-width: 640px) {
   .gaming-search { align-items: stretch; }
+  #gamingCompanyFilter { max-width: none; }
   #gaming .fintech-card-date { margin-inline-start: 0; }
 }
 
