@@ -6,12 +6,11 @@ function monitoringDateRange(now = new Date()) {
     const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
         timeZone: 'Asia/Taipei', year: 'numeric', month: '2-digit', day: '2-digit'
     }).formatToParts(now).filter(p => p.type !== 'literal').map(p => [p.type, p.value]));
-    const index = Number(parts.year) * 12 + Number(parts.month) - 2;
-    const year = Math.floor(index / 12);
-    const month = ((index % 12) + 12) % 12 + 1;
-    const day = Math.min(Number(parts.day), new Date(Date.UTC(year, month, 0)).getUTCDate());
-    return { from: `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`,
-        to: `${parts.year}-${parts.month}-${parts.day}` };
+    const today = new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)));
+    const start = new Date(today);
+    // Include today and the preceding 13 Taipei calendar dates.
+    start.setUTCDate(start.getUTCDate() - 13);
+    return { from: start.toISOString().slice(0, 10), to: today.toISOString().slice(0, 10) };
 }
 
 function monitoringSourceIsFresh(source, now = Date.now()) {
