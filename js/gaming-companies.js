@@ -1,4 +1,4 @@
-/* Listed companies with gaming-related operations. Multiple listings share one company filter. */
+/* Listed companies that publish or distribute games directly or through controlled subsidiaries. */
 (function (root) {
     'use strict';
 
@@ -17,10 +17,7 @@
             ['4994', '傳奇', ['傳奇網路', 'X-Legend']],
             ['6482', '弘煜科', ['弘煜科技', 'Fun Yours']],
             ['6542', '隆中', ['隆中網絡', 'Longcheng Network']],
-            ['5310', '天剛資訊', ['天剛資訊股份有限公司']],
-            ['5287', '數字', ['數字科技', 'Addcn']],
-            ['8450', '霹靂', ['霹靂國際多媒體', '霹靂多媒體', 'Pili International Multimedia']],
-            ['7584', '樂意傳播', ['樂意傳播股份有限公司', 'HappyTuk']],
+            ['7584', '樂意傳播', ['樂意傳播股份有限公司', 'HappyTuk', 'Happy Tuk']],
             ['6908', '宏碁遊戲', ['宏碁遊戲-創', 'Acer Gaming']],
             ['6428', '淘米', ['台灣淘米', '臺灣淘米', 'Taiwan Taomee']]
         ]],
@@ -30,7 +27,6 @@
             ['NTES', '網易', ['网易', 'NetEase']],
             ['SOHU', '搜狐', ['Sohu.com']],
             ['GIGM', '和信超媒體', ['GigaMedia']],
-            ['WB', '新浪微博', ['Weibo Corporation', 'Weibo Corp']],
             ['BABA', '阿里巴巴', ['Alibaba']],
             ['TCEHY', '騰訊', ['腾讯', 'Tencent']],
             ['BILI', '嗶哩嗶哩', ['哔哩哔哩', 'Bilibili', 'B站']]
@@ -66,8 +62,6 @@
         ]],
         ['韓國', [
             ['023770', 'PLAYWITH', ['Playwith Korea', '플레이위드']],
-            ['035420', 'NAVER', ['네이버']],
-            ['035720', 'KAKAO', ['Kakao Corp', '카카오']],
             ['036570', 'NC Soft', ['NCSOFT', 'NCSoft Corp', 'NC Corp', '엔씨소프트']],
             ['042420', 'Neowiz Holdings', ['Neowiz Holdings Corp', '네오위즈홀딩스']],
             ['047080', 'Hanbit Soft', ['HanbitSoft', '한빛소프트']],
@@ -111,7 +105,7 @@
     const exchangeLabels = { NASDAQ: 'NASDAQ', HKG: '港股', OTCMKTS: '美國 OTC', KRX: '韓國 KOSPI', KOSDAQ: '韓國 KOSDAQ', TYO: '日本東證' };
 
     // Short ordinary words require nearby corporate context. The most specific name is matched first.
-    const contextualNames = new Set(['網龍', '橘子', '辣椒', '傳奇', '數字', '霹靂', '淘米', '完美世界', 'Gravity', 'Aiming']);
+    const contextualNames = new Set(['網龍', '橘子', '辣椒', '傳奇', '淘米', '完美世界', 'Gravity', 'Aiming']);
     const corporateContext = /(?:公司|集團|集团|股價|股价|股票|上櫃|上柜|董事|發言人|发言人|財報|财报|股東|股东|子公司|營收|营收|淨利|净利|每股|公[告司]|自[研製制]|代[理營营]|工作室|宣[布佈]|併購|并购|收[購购]|(?:co\.?|corp\.?|ltd\.?|inc\.?)\b)/i;
 
     function normalize(value) {
@@ -145,14 +139,15 @@
     const tickerPattern = /(?:\b(?:ticker|symbol|nasdaq|nyse|otc|hkex)\s*[:：]?\s*|(?:股票|證券|证券)?代[號号碼码]\s*[:：]?\s*|\$)([a-z]{2,6}|\d{4,6})(?![a-z0-9])|\(\s*(\d{4,6}|[a-z]{2,6})\s*\)/g;
 
     const focus = focusQuotes.map(([name, markets]) => ({
-        ...byName.get(name),
+        name,
         quotes: markets.map(([exchange, ticker]) => ({
             label: exchangeLabels[exchange] + ' ' + ticker,
             url: 'https://www.google.com/finance/quote/' + ticker + ':' + exchange + '?hl=zh-TW'
         }))
     }));
-    const focusNames = new Set(focus.map(company => company.name));
-    const groups = [['海外股價重點', focus], ...marketRows.map(([market]) => [
+    const focusCompanies = focus.map(({ name }) => byName.get(name)).filter(Boolean);
+    const focusNames = new Set(focusCompanies.map(company => company.name));
+    const groups = [['海外股價重點', focusCompanies], ...marketRows.map(([market]) => [
         market,
         [...byName.values()].filter(company => company.market === market && !focusNames.has(company.name))
     ])];
