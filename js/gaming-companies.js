@@ -17,7 +17,7 @@
             ['4994', '傳奇', ['傳奇網路', 'X-Legend']],
             ['6482', '弘煜科', ['弘煜科技', 'Fun Yours']],
             ['6542', '隆中', ['隆中網絡', 'Longcheng Network']],
-            ['7584', '樂意傳播', ['樂意傳播股份有限公司', 'HappyTuk', 'Happy Tuk']],
+            ['7584', '樂意傳播', ['樂意傳播股份有限公司', 'HappyTuk', 'Happy Tuk', 'FreeStyle 2 Classic', 'FreeStyle2 Classic']],
             ['6908', '宏碁遊戲', ['宏碁遊戲-創', 'Acer Gaming']],
             ['6428', '淘米', ['台灣淘米', '臺灣淘米', 'Taiwan Taomee']]
         ]],

@@ -102,6 +102,23 @@ test('the gaming page limits display to watchlist companies, platform policies a
         { title: '意藍新增產業商情資料庫', ruleIds: ['softworld-brand'] }
     ]) assert.equal(context.isGamingMonitoringArticle(article), false, article.title);
 });
+
+test('a GNN launch headline identifies its monitored publisher without a company name', () => {
+    const title = '經典街頭籃球遊戲《FreeStyle 2 Classic》上市 台灣原創角色「凌依」登場';
+    const ruleIds = rules.filter(rule => evaluateRule({ title }, rule).matched).map(rule => rule.id);
+    const article = { title, ruleIds, sourceKind: 'google_news_rss', date: '2026-12-10' };
+    const event = gaming.weeklyEvent(article);
+    assert.ok(ruleIds.includes('industry-game-product'));
+    assert.deepEqual([...watchlist.mentionedCompanies(article)], ['樂意傳播']);
+    assert.equal(event?.section, 'release');
+    assert.equal(event?.stage, 'launch');
+    assert.equal(event?.subject, 'FreeStyle 2 Classic');
+    assert.ok(gaming.matches(article, { topic: 'new', event: 'launch' }));
+    for (const title of ['《FreeStyle2 Classic》上市倒數 台灣角色公開', '《FreeStyle 2 Classic》上市 前夕公布新角色']) {
+        assert.notEqual(gaming.weeklyEvent({ ...article, title })?.stage, 'launch', title);
+    }
+    assert.equal(watchlist.mentionedCompanies({ title: '經典街頭籃球遊戲《FreeStyle 2》上市' }).size, 0);
+});
 test('exact same-day syndicated headlines group without merging products, markets or lifecycle events',()=>{
     const rows=gaming.groupArticles([
         {title:'《RO 仙境傳說》首度公開專屬連動計畫「RO PlayZone」',date:'2026-11-07',url:'https://original.test/a',sourceKind:'official_rss',ruleIds:['industry-game-product']},

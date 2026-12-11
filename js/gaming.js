@@ -8,6 +8,7 @@
         ['RAGLAND', ['RAGLAND']], ['RO PlayZone', ['RO PlayZone', 'RO Play Zone']],
         ['無職轉生～迴響編年史', ['無職轉生～到了異世界就拿出真本事～迴響編年史', '無職轉生 迴響編年史', '迴響編年史', '回响编年史']],
         ['我在三國當村長', ['我在三國當村長', '我在三国当村长']],
+        ['FreeStyle 2 Classic', ['FreeStyle 2 Classic', 'FreeStyle2 Classic']],
         ['天翼之鍊MOBILE', ['天翼之鍊MOBILE', '天翼之鍊 MOBILE', '天翼之鏈MOBILE', 'TalesWeaver MOBILE']],
         ['源初之結', ['源初之結', '源初之结']], ['詭秘之主：愚者', ['詭秘之主：愚者', '诡秘之主：愚者']],
         ['龍之谷：覺醒', ['龍之谷：覺醒', '龙之谷：觉醒']], ['真仙錄', ['真仙錄', '真仙录']],
@@ -119,6 +120,7 @@
     const releaseDate = /(?:上市|上[線线]|[發发]售|[發发]行|推出|登[陸陆]|[開开]服)(?:日期|日(?!本)|[時时][間间])|[定敲][檔档]|release date/i;
     const releaseAction = /上市|上[線线]|[發发]售|[發发]行|[開开]服|推出|登[陸陆]/;
     const launchDone = /(?:正式|同步|今日|即日|[現现]已|已[經经])\s*(?:(?:全球|[台臺]港澳|全平台|於?[台臺]灣|於?日本)\s*)?(?:上市|上[線线]|[發发]售|登[陸陆]|[開开]服|推出)|已(?:上市|上[線线]|[發发]售|[開开]服)|\b(?:out now|launches today|available now)\b/i;
+    const headlineLaunch = /》\s*上市(?=$|[\s，,。！？!?])(?![\s，,。！？!?]+(?:前夕|[前後后]|倒[數数]|[週周]年|[滿满]|[預预]告|日期|在即|[時时]間|第[一二三四五六七八九十\d]))/;
     const inDevelopment = /[進进]入.{0,5}(?:量[產产]|正式開發|正式开发)|確認立項|确认立项|[確确]認製作|确认制作|開發完成|开发完成|[進进]入.{0,5}發行階段/;
     const preorder = /(?:[開开][放啟启]|啟動|启动|[現现]已).{0,6}(?:事前[預预][約约]|事前登[錄录]|[預预]先[註注][冊册]|[預预]購|预购|预约)|[預预][購购][開开]跑|事前[預预][約约][開开]跑|opens pre-registration/i;
     const publishingDeal = /(?:取得|[獲获]得|拿下|宣布|確定|确定|簽下|签下|獨家|独家|在地).{0,16}(?:代理|[發发]行[權权]|[營营][運运][權权])|(?:代理|[發发]行[權权]|[營营][運运][權权]).{0,8}(?:到手|[確确]定)|(?:授[權权]|代理).{0,10}(?:台港澳|臺港澳|台灣|臺灣|台湾)/i;
@@ -128,6 +130,8 @@
         if (cache.has(article)) return cache.get(article);
         const text = textFor(article), title = article.title || '', ruleIds = ids(article);
         const events = Object.keys(stages).filter(key => has(text, stages[key]));
+        const weeklyStage = weeklyEvent(article)?.stage;
+        if (weeklyStage === 'launch' && !events.includes('launch')) events.push('launch');
         if (events.includes('planned') && !has(title, stages.launch.filter(term => !['launch', 'release'].includes(term)))) {
             const index = events.indexOf('launch'); if (index >= 0) events.splice(index, 1);
         }
@@ -148,7 +152,7 @@
         if (!serviceOnly && events.some(key => ['announce', 'preorder', 'recruit', 'test', 'beta', 'launch', 'planned', 'delay'].includes(key)) && (foundProducts.length || has(text, [...gameContext, ...companies, '新作', '新遊']))) tags.add('new');
         if (events.includes('license')) tags.add('license');
         if (events.includes('trademark') || has(text, ['IP延伸', 'IP改編', 'IP新計畫'])) tags.add('ip');
-        if (weeklyEvent(article)?.stage === 'policy') tags.add('policy');
+        if (weeklyStage === 'policy') tags.add('policy');
         if (store.test(text) || has(text, ['發行通路'])) tags.add('store');
         if (has(text, ['Playables', '遊戲角落', 'H5', 'HTML5', '免下載', '免安裝', '雲端遊戲', '云游戏', '網頁遊戲', '网页游戏', 'RO PlayZone', 'RO Play Zone'])) tags.add('instant');
         if (events.includes('ugc') || has(text, ['RAGLAND'])) tags.add('ugc');
@@ -166,7 +170,7 @@
         if (has(text, ['VR', 'AR', '美術外包', '美術代工', '遊戲引擎', '游戏引擎', '遊戲技術'])) tags.add('tech');
         if (has(text, companies.filter(term => !['紅心辣椒', '昱泉國際'].includes(term))) || ruleIds.includes('competitor-global-game')) tags.add('global');
         if (has(text, ['紅心辣椒', '昱泉', '遊戲橘子', '宇峻奧汀', '網銀國際', '傳奇網路']) || ruleIds.includes('competitor-tw-game')) tags.add('tw');
-        if (parents.includes('approval') || ['approval', 'approval-change'].includes(weeklyEvent(article)?.stage)) {
+        if (parents.includes('approval') || ['approval', 'approval-change'].includes(weeklyStage)) {
             if (has(text, ['國產', '国产'])) tags.add('domestic');
             if (has(text, ['進口', '进口'])) tags.add('import');
             if (has(text, ['變更', '变更'])) tags.add('change');
@@ -293,7 +297,8 @@
         if (releaseClauses.some(clause => releaseDate.test(clause) && firmTiming.test(clause)) || scheduledDay > published) {
             return event('release', 'date', local ? 3 : 2, game, { scheduledDay });
         }
-        if (releaseClauses.some(clause => launchDone.test(clause) && !has(clause, stages.planned) && !/迎接|慶祝|庆祝|[為为]期|紀念|纪念|預告|预告|控制器/.test(clause))) {
+        const knownGameLaunch = namedSubject(title) && headlineLaunch.test(title) && !has(title, stages.planned);
+        if (knownGameLaunch || releaseClauses.some(clause => launchDone.test(clause) && !has(clause, stages.planned) && !/迎接|慶祝|庆祝|[為为]期|紀念|纪念|預告|预告|控制器/.test(clause))) {
             return event('release', 'launch', local ? 3 : 2, game);
         }
         if (nonRelease.test(title)) return null;

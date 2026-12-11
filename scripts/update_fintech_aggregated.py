@@ -58,7 +58,8 @@ QUERY_GAME_IP_TERMS = ('"Gravity" "商標"', '"仙境傳說" "授權"', '"Nexon"
 QUERY_GAME_POLICY_TERMS = ('"Steam"', '"Steamworks"', '"App Store"', '"Apple iOS"', '"Google Play"', '"ONE store"', '"ONEstore"', '"원스토어"', '"JustPlay"', '"FunOne"')
 QUERY_GAME_POLICY_CONTEXT_TERMS = ("政策", "新規", "抽成", "付款", "退款", "審核", "审核", "條款", "条款", "側載", "policy", "guidelines", "commission", "refund", "sideloading", "수수료", "약관", "환불")
 QUERY_GAME_PLATFORM_TERMS = ('"Playables"', '"遊戲角落"', '"RAGLAND"', '"RO PlayZone"')
-QUERY_GAME_PRODUCT_TERMS = ('"RO仙境傳說"', '"RO 仙境傳說"', '"迴響編年史"', '"我在三國當村長"', '"天翼之鍊MOBILE"', '"RO FESTA"')
+QUERY_GAME_PRODUCT_TERMS = ('"RO仙境傳說"', '"RO 仙境傳說"', '"迴響編年史"', '"我在三國當村長"', '"天翼之鍊MOBILE"', '"RO FESTA"',
+                            '"FreeStyle 2 Classic"', '"FreeStyle2 Classic"')
 AGGREGATE_QUERIES = (
     # 智冠／MyCard 未提供可驗證官方 RSS 時，僅以其官方網域的 Google
     # News RSS 取回公開 metadata；完整分類仍由 folder_1 規則判定。

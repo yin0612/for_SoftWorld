@@ -1,4 +1,5 @@
 import unittest
+import json
 from urllib.parse import parse_qs, urlsplit
 import update_fintech_aggregated as aggregation
 
@@ -30,6 +31,26 @@ class GamingV2Tests(unittest.TestCase):
         for platform in ('Steam', 'App Store', 'Google Play', 'ONE store', 'JustPlay', 'FunOne'):
             self.assertIn(f'"{platform}"', query)
         self.assertIn(') (政策 OR 新規', query)
+
+    def test_gnn_product_search_publishes_the_title_with_aggregated_provenance(self):
+        sources = json.loads(aggregation.SOURCE_CONFIG.read_text(encoding="utf-8"))["sources"]
+        source = next(source for source in sources if source["id"] == "gnn-gaming-google-news")
+        terms = next(terms for topic, terms, _ in aggregation.source_queries(source) if topic == "game_product_watch")
+        url = aggregation.google_feed_url(source["domains"][0], "2026-11-11", "2026-12-11", terms, source)
+        self.assertIn('"FreeStyle 2 Classic"', parse_qs(urlsplit(url).query)["q"][0])
+        title = "經典街頭籃球遊戲《FreeStyle 2 Classic》上市 台灣原創角色「凌依」登場"
+        rss = f"""<rss><channel><item>
+          <title>{title} - GNN 新聞網</title>
+          <link>https://news.google.com/rss/articles/gnn-sample</link>
+          <pubDate>Thu, 10 Dec 2026 07:27:19 GMT</pubDate>
+          <source url="https://gnn.gamer.com.tw">GNN 新聞網</source>
+        </item></channel></rss>""".encode()
+        rows, error = aggregation.parse_feed(rss, source, url, "2026-12-11T00:00:00Z", aggregation.load_huike_rules())
+        self.assertIsNone(error)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["title"], title)
+        self.assertEqual(rows[0]["source_kind"], "google_news_rss")
+        self.assertIn("industry-game-product", rows[0]["rule_ids"].split(","))
 
 
 if __name__ == '__main__':
