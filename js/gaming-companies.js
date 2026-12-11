@@ -1,4 +1,4 @@
-/* Listed companies from the gaming peer watchlist. Multiple listings share one company filter. */
+/* Listed companies with gaming-related operations. Multiple listings share one company filter. */
 (function (root) {
     'use strict';
 
@@ -17,16 +17,12 @@
             ['4994', '傳奇', ['傳奇網路', 'X-Legend']],
             ['6482', '弘煜科', ['弘煜科技', 'Fun Yours']],
             ['6542', '隆中', ['隆中網絡', 'Longcheng Network']],
-            ['3629', '地心引力', ['地心引力股份有限公司']],
             ['5310', '天剛資訊', ['天剛資訊股份有限公司']],
             ['5287', '數字', ['數字科技', 'Addcn']],
-            ['8044', '網家', ['網路家庭', 'PChome Online']],
             ['8450', '霹靂', ['霹靂國際多媒體', '霹靂多媒體', 'Pili International Multimedia']],
-            ['8477', '創業家', ['創業家兄弟', 'Kuobrothers']],
             ['7584', '樂意傳播', ['樂意傳播股份有限公司', 'HappyTuk']],
             ['6908', '宏碁遊戲', ['宏碁遊戲-創', 'Acer Gaming']],
-            ['6428', '淘米', ['台灣淘米', '臺灣淘米', 'Taiwan Taomee']],
-            ['6473', '美賣', ['美賣科技', 'Meimai']]
+            ['6428', '淘米', ['台灣淘米', '臺灣淘米', 'Taiwan Taomee']]
         ]],
         ['美國', [
             ['NCTY', '第九城市', ['The9']],
@@ -35,7 +31,6 @@
             ['SOHU', '搜狐', ['Sohu.com']],
             ['GIGM', '和信超媒體', ['GigaMedia']],
             ['WB', '新浪微博', ['Weibo Corporation', 'Weibo Corp']],
-            ['CMCM', '獵豹移動', ['猎豹移动', 'Cheetah Mobile']],
             ['BABA', '阿里巴巴', ['Alibaba']],
             ['TCEHY', '騰訊', ['腾讯', 'Tencent']],
             ['BILI', '嗶哩嗶哩', ['哔哩哔哩', 'Bilibili', 'B站']]
@@ -116,7 +111,7 @@
     const exchangeLabels = { NASDAQ: 'NASDAQ', HKG: '港股', OTCMKTS: '美國 OTC', KRX: '韓國 KOSPI', KOSDAQ: '韓國 KOSDAQ', TYO: '日本東證' };
 
     // Short ordinary words require nearby corporate context. The most specific name is matched first.
-    const contextualNames = new Set(['網龍', '橘子', '辣椒', '傳奇', '地心引力', '數字', '霹靂', '創業家', '淘米', '美賣', '完美世界', 'Gravity', 'Aiming']);
+    const contextualNames = new Set(['網龍', '橘子', '辣椒', '傳奇', '數字', '霹靂', '淘米', '完美世界', 'Gravity', 'Aiming']);
     const corporateContext = /(?:公司|集團|集团|股價|股价|股票|上櫃|上柜|董事|發言人|发言人|財報|财报|股東|股东|子公司|營收|营收|淨利|净利|每股|公[告司]|自[研製制]|代[理營营]|工作室|宣[布佈]|併購|并购|收[購购]|(?:co\.?|corp\.?|ltd\.?|inc\.?)\b)/i;
 
     function normalize(value) {

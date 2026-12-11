@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import watchlist from '../js/gaming-companies.js';
 
-test('the watchlist groups each company once and retains all report listings', () => {
+test('the watchlist groups gaming-related companies and retains their listings', () => {
     const companies = watchlist.groups.flatMap(([, group]) => group);
-    assert.equal(companies.length, 80);
-    assert.equal(new Set(companies.map(company => company.name)).size, 80);
-    assert.equal(companies.flatMap(company => company.tickers).length, 83);
+    assert.equal(companies.length, 75);
+    assert.equal(new Set(companies.map(company => company.name)).size, 75);
+    assert.equal(companies.flatMap(company => company.tickers).length, 78);
     assert.deepEqual(watchlist.focus.map(company => company.name), [
         '網易', '騰訊', '嗶哩嗶哩', 'KAKAO', 'NC Soft', 'Neowiz Holdings', 'KAKAO Games', 'Nexon', 'Gravity'
     ]);
@@ -28,6 +28,10 @@ test('specific aliases keep similar companies and ordinary words separate', () =
         ['NCSoft 與 NEXON 開發新遊', ['NC Soft', 'Nexon']],
         ['GRAVITY公開新 H5 平台「AIWAN」', ['Gravity']],
         ['Gravity and the laws of physics', []],
+        ['地心引力股份有限公司（3629）公告', []],
+        ['PChome Online（8044）、創業家兄弟（8477）與美賣科技（6473）發布財報', []],
+        ['獵豹移動（CMCM）發布公告', []],
+        ['天剛資訊、數字科技與霹靂國際多媒體發表財報', ['天剛資訊', '數字', '霹靂']],
         ['91APP*-KY、綠界科技、歐付寶和悠遊卡公司發布公告', []],
         ['ECPay、OPay 與 EasyCard Corporation（6035）發布財報', []],
         ['騰訊與綠界科技公告合作', ['騰訊']],
