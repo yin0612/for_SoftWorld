@@ -6,14 +6,13 @@ import fs from 'node:fs';
 const context = vm.createContext({ Intl, Date, Promise, setInterval, console });
 vm.runInContext(fs.readFileSync(new URL('../js/refresh.js', import.meta.url), 'utf8'), context);
 
-test('Taipei date boundaries and month-end clamping are independent of browser timezone', () => {
+test('the 14-day window includes today and rolls over at Taipei midnight', () => {
     for (const [time, from, to] of [
-        ['2026-09-30T16:01:00Z', '2026-09-01', '2026-10-01'],
-        ['2026-08-30T16:01:00Z', '2026-07-31', '2026-08-31'],
-        ['2026-01-30T16:01:00Z', '2025-12-31', '2026-01-31'],
-        ['2026-03-30T16:01:00Z', '2026-02-28', '2026-03-31'],
-        ['2024-03-30T16:01:00Z', '2024-02-29', '2024-03-31'],
-        ['2026-11-20T04:00:00Z', '2026-10-20', '2026-11-20'],
+        ['2026-09-30T15:59:59Z', '2026-09-17', '2026-09-30'],
+        ['2026-09-30T16:00:00Z', '2026-09-18', '2026-10-01'],
+        ['2025-12-31T16:00:00Z', '2025-12-19', '2026-01-01'],
+        ['2026-02-28T16:00:00Z', '2026-02-16', '2026-03-01'],
+        ['2024-02-29T16:00:00Z', '2024-02-17', '2024-03-01'],
     ]) {
         const range = context.monitoringDateRange(new Date(time));
         assert.equal(range.from, from);
