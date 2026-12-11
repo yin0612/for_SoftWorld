@@ -1,4 +1,4 @@
-/* Listed companies that publish or distribute games directly or through controlled subsidiaries. */
+/* Taiwanese publishers and distributors, plus selected overseas stock peers. */
 (function (root) {
     'use strict';
 
@@ -22,90 +22,41 @@
             ['6428', '淘米', ['台灣淘米', '臺灣淘米', 'Taiwan Taomee']]
         ]],
         ['美國', [
-            ['NCTY', '第九城市', ['The9']],
             ['GRVY', 'Gravity', ['Gravity Co.']],
             ['NTES', '網易', ['网易', 'NetEase']],
-            ['SOHU', '搜狐', ['Sohu.com']],
-            ['GIGM', '和信超媒體', ['GigaMedia']],
-            ['BABA', '阿里巴巴', ['Alibaba']],
             ['TCEHY', '騰訊', ['腾讯', 'Tencent']],
             ['BILI', '嗶哩嗶哩', ['哔哩哔哩', 'Bilibili', 'B站']]
         ]],
-        ['中國深圳', [
-            ['002174', '遊族網路', ['遊族網絡', '游族网络', 'Yoozoo', 'Youzu']],
-            ['002517', '愷英網路', ['愷英網絡', '恺英网络', 'Kingnet']],
-            ['002555', '三七互娛', ['三七互娱', '37 Interactive Entertainment']],
-            ['002558', '巨人網路', ['巨人網絡', '巨人网络', 'Giant Network']],
-            ['002602', '世紀華通', ['世纪华通', 'Century Huatong']],
-            ['002624', '完美世界', ['Perfect World']],
-            ['300031', '寶通科技', ['宝通科技', 'Baotong Technology']],
-            ['300043', '星輝娛樂', ['星辉娱乐', 'Rastar']],
-            ['300315', '掌趣科技', ['Ourpalm']],
-            ['300418', '昆侖萬維', ['崑崙萬維', '昆仑万维', 'Kunlun Tech']]
-        ]],
         ['香港', [
-            ['0302', '中手遊', ['中手游', 'CMGE']],
             ['0700', '騰訊'],
-            ['0777', '網龍在線', ['網龍網絡', '網龍網路', '网龙网络', '網龍網絡控股', 'NetDragon']],
-            ['0799', 'IGG', ['IGG Inc']],
-            ['1022', '飛魚科技', ['飞鱼科技', 'Feiyu Technology']],
-            ['1119', '創夢天地', ['创梦天地', 'iDreamSky']],
-            ['3888', '金山軟件', ['金山軟體', '金山软件', 'Kingsoft']],
-            ['8267', '藍港互動', ['蓝港互动', 'Linekong']],
-            ['8282', '智傲', ['智傲控股', 'Gameone']],
             ['9626', '嗶哩嗶哩'],
-            ['9990', '祖龍娛樂', ['祖龙娱乐', 'Archosaur Games']],
             ['9999', '網易']
         ]],
-        ['泰國', [
-            ['AS', 'Asphere', ['Asphere Innovations', 'Asiasoft']]
-        ]],
         ['韓國', [
-            ['023770', 'PLAYWITH', ['Playwith Korea', '플레이위드']],
             ['036570', 'NC Soft', ['NCSOFT', 'NCSoft Corp', 'NC Corp', '엔씨소프트']],
             ['042420', 'Neowiz Holdings', ['Neowiz Holdings Corp', '네오위즈홀딩스']],
-            ['047080', 'Hanbit Soft', ['HanbitSoft', '한빛소프트']],
-            ['052790', 'Actoz', ['Actoz Soft', 'Actozsoft', '액토즈소프트']],
-            ['063080', 'Com2uS Holdings', ['Com2us Holdings Corp', '컴투스홀딩스']],
-            ['069080', 'Webzen', ['網禪', '网禅', '웹젠']],
-            ['078340', 'Com2uS', ['Com2uS Corp', '컴투스']],
-            ['112040', 'WeMade', ['Wemade Co', '娛美德', '娱美德', '위메이드']],
-            ['251270', 'Netmarble', ['網石', '网石', '넷마블']],
-            ['263750', 'PearlAbyss', ['Pearl Abyss', '珍艾碧絲', '珍艾碧丝', '펄어비스']],
             ['293490', 'KAKAO Games', ['KakaoGames', '카카오게임즈']]
         ]],
         ['日本', [
-            ['2432', 'DeNA', ['DeNA Co']],
-            ['3635', 'Koei Tecmo', ['Koei Techmo', '光榮特庫摩', '光荣特库摩', 'コーエーテクモ']],
-            ['3659', 'Nexon', ['Nexon Co', '納克森', '纳克森', 'ネクソン', '넥슨']],
-            ['3672', 'AltPlus', ['Alt Plus', 'オルトプラス']],
-            ['3723', 'Nihon Falcom', ['日本Falcom', '日本ファルコム']],
-            ['3765', 'GungHo', ['GungHo Online Entertainment', 'ガンホー']],
-            ['3810', 'CyberStep', ['サイバーステップ']],
-            ['3911', 'Aiming', ['Aiming Inc']],
-            ['3932', 'Akatsuki Inc', ['Akatsuki Games', 'アカツキ']],
-            ['6460', 'SEGA Sammy', ['世嘉颯美', '世嘉飒美', 'セガサミー']],
-            ['9684', 'Square-Enix', ['Square Enix', '史克威爾艾尼克斯', '史克威尔艾尼克斯', 'スクウェア・エニックス']],
-            ['9697', 'Capcom', ['卡普空', 'カプコン']],
-            ['9766', 'KONAMI', ['科樂美', '科乐美', 'コナミ']]
+            ['3659', 'Nexon', ['Nexon Co', '納克森', '纳克森', 'ネクソン', '넥슨']]
         ]]
     ];
 
     const focusQuotes = [
-        ['網易', [['NASDAQ', 'NTES'], ['HKG', '9999']]],
-        ['騰訊', [['HKG', '0700'], ['OTCMKTS', 'TCEHY']]],
-        ['嗶哩嗶哩', [['NASDAQ', 'BILI'], ['HKG', '9626']]],
-        ['KAKAO', [['KRX', '035720']]],
-        ['NC Soft', [['KRX', '036570']]],
-        ['Neowiz Holdings', [['KOSDAQ', '042420']]],
-        ['KAKAO Games', [['KOSDAQ', '293490']]],
-        ['Nexon', [['TYO', '3659']]],
-        ['Gravity', [['NASDAQ', 'GRVY']]]
+        ['網易', '中國', [['NASDAQ', 'NTES'], ['HKG', '9999']]],
+        ['騰訊', '中國', [['HKG', '0700'], ['OTCMKTS', 'TCEHY']]],
+        ['嗶哩嗶哩', '中國', [['NASDAQ', 'BILI'], ['HKG', '9626']]],
+        ['KAKAO', '韓國', [['KRX', '035720']]],
+        ['NC Soft', '韓國', [['KRX', '036570']]],
+        ['Neowiz Holdings', '韓國', [['KOSDAQ', '042420']]],
+        ['KAKAO Games', '韓國', [['KOSDAQ', '293490']]],
+        ['Nexon', '日本', [['TYO', '3659']]],
+        ['Gravity', '韓國', [['NASDAQ', 'GRVY']]]
     ];
     const exchangeLabels = { NASDAQ: 'NASDAQ', HKG: '港股', OTCMKTS: '美國 OTC', KRX: '韓國 KOSPI', KOSDAQ: '韓國 KOSDAQ', TYO: '日本東證' };
 
     // Short ordinary words require nearby corporate context. The most specific name is matched first.
-    const contextualNames = new Set(['網龍', '橘子', '辣椒', '傳奇', '淘米', '完美世界', 'Gravity', 'Aiming']);
+    const contextualNames = new Set(['網龍', '橘子', '辣椒', '傳奇', '淘米', 'Gravity']);
     const corporateContext = /(?:公司|集團|集团|股價|股价|股票|上櫃|上柜|董事|發言人|发言人|財報|财报|股東|股东|子公司|營收|营收|淨利|净利|每股|公[告司]|自[研製制]|代[理營营]|工作室|宣[布佈]|併購|并购|收[購购]|(?:co\.?|corp\.?|ltd\.?|inc\.?)\b)/i;
 
     function normalize(value) {
@@ -132,25 +83,25 @@
     }
     const aliases = [...aliasEntries.keys()].sort((a, b) => b.length - a.length);
     const namePattern = new RegExp(aliases.map(alias => {
+        if (alias === '網龍') return '網龍(?!\\s*(?:在線|網[絡路络]))';
         const before = /^[a-z0-9]/.test(alias) ? '(?<![a-z0-9])' : '';
         const after = /[a-z0-9]$/.test(alias) ? '(?![a-z0-9])' : '';
         return before + escapePattern(alias) + after;
     }).join('|'), 'g');
     const tickerPattern = /(?:\b(?:ticker|symbol|nasdaq|nyse|otc|hkex)\s*[:：]?\s*|(?:股票|證券|证券)?代[號号碼码]\s*[:：]?\s*|\$)([a-z]{2,6}|\d{4,6})(?![a-z0-9])|\(\s*(\d{4,6}|[a-z]{2,6})\s*\)/g;
 
-    const focus = focusQuotes.map(([name, markets]) => ({
+    const focus = focusQuotes.map(([name, region, markets]) => ({
         name,
+        region,
         quotes: markets.map(([exchange, ticker]) => ({
             label: exchangeLabels[exchange] + ' ' + ticker,
             url: 'https://www.google.com/finance/quote/' + ticker + ':' + exchange + '?hl=zh-TW'
         }))
     }));
-    const focusCompanies = focus.map(({ name }) => byName.get(name)).filter(Boolean);
-    const focusNames = new Set(focusCompanies.map(company => company.name));
-    const groups = [['海外股價重點', focusCompanies], ...marketRows.map(([market]) => [
-        market,
-        [...byName.values()].filter(company => company.market === market && !focusNames.has(company.name))
-    ])];
+    const focusCompanies = focus.filter(({ name }) => byName.has(name))
+        .map(({ name, region }) => ({ ...byName.get(name), region }));
+    const taiwanCompanies = [...byName.values()].filter(company => company.market === '台灣');
+    const groups = [['海外股價重點', focusCompanies], ['台灣', taiwanCompanies]];
 
     const cachedMatches = new WeakMap();
     function mentionedCompanies(article) {

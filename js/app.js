@@ -2292,15 +2292,16 @@ function initGamingCompanyOptions(select) {
     for (const [label, companies] of model.groups) {
         const group = document.createElement('optgroup');
         group.label = label;
-        for (const { name, tickers } of companies) {
-            group.append(new Option(name + '（' + tickers.join('／') + '）', name));
+        for (const { name, region, tickers } of companies) {
+            const listing = [region, tickers.join('／')].filter(Boolean).join('｜');
+            group.append(new Option(name + '（' + listing + '）', name));
         }
         select.append(group);
     }
     const quotes = document.getElementById('gamingStockQuotes');
     for (const company of model.focus) {
         const item = document.createElement('li');
-        item.append(gamingTextElement('strong', company.name));
+        item.append(gamingTextElement('strong', company.name + '（' + company.region + '）'));
         const links = document.createElement('div');
         for (const quote of company.quotes) {
             const link = gamingArticleLink(quote.label, quote.url);

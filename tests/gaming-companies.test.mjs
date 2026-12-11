@@ -2,15 +2,15 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import watchlist from '../js/gaming-companies.js';
 
-test('the company filter includes publishers and distributors, independently of stock priorities', () => {
+test('the company filter includes Taiwanese publishers and selected overseas peers', () => {
     const companies = watchlist.groups.flatMap(([, group]) => group);
-    assert.equal(companies.length, 69);
-    assert.equal(new Set(companies.map(company => company.name)).size, 69);
-    assert.equal(companies.flatMap(company => company.tickers).length, 72);
+    assert.deepEqual(watchlist.groups.map(([label, group]) => [label, group.length]), [['海外股價重點', 8], ['台灣', 16]]);
+    assert.equal(new Set(companies.map(company => company.name)).size, 24);
+    assert.equal(companies.flatMap(company => company.tickers).length, 27);
     for (const [name, ticker] of [['樂意傳播', '7584'], ['宏碁遊戲', '6908'], ['KAKAO Games', '293490']]) {
         assert.deepEqual(companies.find(company => company.name === name)?.tickers, [ticker], name);
     }
-    for (const name of ['數字', '天剛資訊', '新浪微博', '霹靂', 'NAVER', 'KAKAO']) {
+    for (const name of ['數字', '天剛資訊', '新浪微博', '霹靂', 'NAVER', 'KAKAO', '搜狐', 'Capcom', 'Netmarble']) {
         assert.ok(!companies.some(company => company.name === name), name);
     }
     assert.deepEqual(watchlist.focus.map(company => company.name), [
@@ -18,6 +18,9 @@ test('the company filter includes publishers and distributors, independently of 
     ]);
     assert.deepEqual(companies.find(company => company.name === '騰訊').tickers, ['TCEHY', '0700']);
     assert.deepEqual(companies.find(company => company.name === 'Neowiz Holdings').tickers, ['042420']);
+    assert.equal(companies.find(company => company.name === 'Nexon').region, '日本');
+    assert.equal(companies.find(company => company.name === 'Gravity').region, '韓國');
+    assert.equal(watchlist.focus.find(company => company.name === 'Gravity').region, '韓國');
     assert.equal(watchlist.focus.find(company => company.name === 'KAKAO').quotes[0].label, '韓國 KOSPI 035720');
     assert.deepEqual(watchlist.focus[8].quotes, [{
         label: 'NASDAQ GRVY', url: 'https://www.google.com/finance/quote/GRVY:NASDAQ?hl=zh-TW'
@@ -26,13 +29,15 @@ test('the company filter includes publishers and distributors, independently of 
 
 test('specific aliases keep similar companies and ordinary words separate', () => {
     const cases = [
-        ['Kakao Games 與 Com2uS Holdings 公布財報', ['KAKAO Games', 'Com2uS Holdings']],
+        ['Kakao Games 與 Com2uS Holdings 公布財報', ['KAKAO Games']],
         ['카카오게임즈 股價與 Kakao Corp 財報', ['KAKAO Games']],
-        ['網龍在線推出新作', ['網龍在線']],
+        ['網龍在線（0777）宣布推出新作', []],
+        ['網龍網絡公告營收', []],
         ['中華網龍推出新作，股價回升', ['網龍']],
         ['數字上升，玩家尋找傳奇辣椒道具', []],
         ['光聚晶電（原大宇資訊）公告', ['光聚晶電']],
         ['NCSoft 與 NEXON 開發新遊', ['NC Soft', 'Nexon']],
+        ['Capcom（9697）和 Netmarble（251270）公告推出遊戲', []],
         ['GRAVITY公開新 H5 平台「AIWAN」', ['Gravity']],
         ['Gravity and the laws of physics', []],
         ['地心引力股份有限公司（3629）公告', []],
