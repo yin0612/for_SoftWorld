@@ -249,6 +249,15 @@
         return [year, month.padStart(2, '0'), day.padStart(2, '0')].join('-');
     }
 
+    function isOpenBetaNews(clauses, title) {
+        const excluded = /招募|[報报]名|募集|資格申請|倒數|倒数|結束|结束|取消|延期|尚未|未定|未公布|未公開|sign[- ]?ups?|recruitment/i;
+        if (excluded.test(title)) return false;
+        const beta = /公[測测]|公[開开][測测][試试]|\b(?:OBT|open[ -]beta)\b/i;
+        const timing = /\d{1,2}\s*(?:月|\/)\s*\d{1,2}|今日|今起|即將開放|明日|即日|展[開开]|[開开]跑|[啟启][動动]|正式[開开]放|[開开]始|\b(?:starts?|begins?|goes live)\b/i;
+        const schedule = /(?:公布|揭曉|揭晓|確認|确认|公開|宣布|敲定).{0,16}(?:日期|[時时][間间]|[時时]程|日程)|(?:日期|[時时][間间]|[時时]程|日程).{0,6}(?:公布|公開|確定|敲定|揭曉)/;
+        return clauses.some(clause => !excluded.test(clause) && beta.test(clause) && (timing.test(clause) || schedule.test(clause)));
+    }
+
     function identifyWeeklyEvent(text, title, ruleIds, published) {
         const game = namedSubject(title) || quoteSubject(title) || namedSubject(text) || quoteSubject(text);
         const companyNames = gameCompanies.filter(name => has(title, [name]));
@@ -302,6 +311,9 @@
             return event('release', 'launch', local ? 3 : 2, game);
         }
         if (nonRelease.test(title)) return null;
+        if (!routineReport.test(title) && isOpenBetaNews(releaseClauses, title)) {
+            return event('release', 'beta', local ? 3 : 2, game);
+        }
         if (debutData.test(text)) return event('release', 'debut', 2, game, { verifyFigures: true });
         if ((local || company || gameDevelopment.test(text) || market === '全球') && preorder.test(text)) {
             return event('release', 'preorder', local ? 2 : 1, game);
