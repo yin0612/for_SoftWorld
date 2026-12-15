@@ -856,7 +856,7 @@ const FINTECH_FOLDER_IDS = new Set(['folder_2', 'folder_5', 'folder_6']);
 const SOFTWORLD_FINTECH_RULE_IDS = new Set(['softworld-fintech-services']);
 const TAIWAN_PAYMENT_PEER_RULE_IDS = new Set(['taiwan-payment-peer-oen']);
 let gamingMode = 'all';
-let gamingShowAll = false;
+let gamingShowAll = true;
 let gamingCategory = 'release';
 const gamingDateFilters = { weekly: {}, all: {} };
 const gamingExpandedSections = new Set();
@@ -2239,7 +2239,7 @@ function renderGamingMonitoring() {
     allNews.hidden = !gamingShowAll;
     const toggle = document.getElementById('gamingViewToggle');
     toggle.setAttribute('aria-expanded', String(gamingShowAll));
-    toggle.textContent = gamingShowAll ? '返回本期選題' : '查看全部新聞';
+    toggle.textContent = gamingShowAll ? '查看本期選題' : '查看全部新聞';
 
     const articles = monitoringNews.filter(article => article.date >= range.from && article.date <= range.to
         && isGamingMonitoringArticle(article));
