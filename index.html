@@ -382,6 +382,64 @@
 
             <p class="fintech-monitoring-summary fintech-summary-state gaming-update-status" id="gamingMonitoringSummary" role="status">正在讀取遊戲產業新聞</p>
 
+            <section class="fintech-glossary" aria-labelledby="sensorTowerHeading" style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:16px 20px">
+                <div style="flex:1 1 240px">
+                    <h3 id="sensorTowerHeading" style="font-size:1.05rem">Sensor Tower 週報</h3>
+                    <p style="font-size:.9rem">台灣遊戲營收排名｜每週一查核後更新</p>
+                </div>
+                <span id="sensorTowerStatus" role="status" style="font-size:.9rem">尚未發布</span>
+                <div id="sensorTowerFiles" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+            </section>
+            <script>
+                (() => {
+                    const status = document.getElementById('sensorTowerStatus');
+                    const files = document.getElementById('sensorTowerFiles');
+                    let loading = false;
+                    async function refreshReport() {
+                        if (loading || location.hash.split('?')[0] !== '#/gaming' || document.hidden) return;
+                        loading = true;
+                        try {
+                            const response = await fetch('./sensor-tower-latest.json', { cache: 'no-store' });
+                            if (response.status === 404 && !files.childElementCount) {
+                                status.textContent = '尚未發布';
+                                return;
+                            }
+                            if (!response.ok) throw new Error('Report index unavailable');
+                            const { date } = await response.json();
+                            if (typeof date !== 'string' || !/^20[0-9]{6}$/.test(date)) throw new Error('Invalid date');
+                            const iso = date.slice(0, 4) + '-' + date.slice(4, 6) + '-' + date.slice(6);
+                            const friday = new Date(iso + 'T00:00:00Z');
+                            if (friday.getUTCDay() !== 5 || friday.toISOString().slice(0, 10) !== iso || friday > new Date()) {
+                                throw new Error('Invalid report Friday');
+                            }
+                            const links = await Promise.all([['Word', 'docx'], ['Excel', 'xlsx']].map(async ([label, ext]) => {
+                                const name = 'Sensor_Tower_Weekly_' + date + '.' + ext;
+                                const check = await fetch('./' + name, { method: 'HEAD', cache: 'no-store' });
+                                if (!check.ok || check.headers.get('content-length') === '0' ||
+                                    /text\/html/i.test(check.headers.get('content-type'))) throw new Error('Report unavailable');
+                                const link = document.createElement('a');
+                                link.className = 'btn btn-primary btn-sm';
+                                link.href = './' + name;
+                                link.download = name;
+                                link.textContent = '下載 ' + label;
+                                return link;
+                            }));
+                            files.replaceChildren(...links);
+                            status.textContent = '資料日期 ' + iso.replaceAll('-', '/');
+                        } catch {
+                            if (!files.childElementCount) status.textContent = '週報暫時無法下載，請稍後再試';
+                        } finally {
+                            loading = false;
+                        }
+                    }
+                    window.addEventListener('hashchange', refreshReport);
+                    document.addEventListener('visibilitychange', refreshReport);
+                    window.addEventListener('online', refreshReport);
+                    setInterval(refreshReport, 300000);
+                    refreshReport();
+                })();
+            </script>
+
             <details class="fintech-glossary" id="gamingStockWatch" hidden>
                 <summary class="fintech-glossary-toggle">海外同業股價重點</summary>
                 <ul class="fintech-glossary-content gaming-stock-quotes" id="gamingStockQuotes"></ul>
