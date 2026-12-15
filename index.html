@@ -481,7 +481,7 @@
             </details>
 
             <div class="fintech-toolbar">
-                <div class="fintech-mode-buttons gaming-mode-buttons" id="gamingWeeklyCategories" role="group" aria-label="本期選題分類">
+                <div class="fintech-mode-buttons gaming-mode-buttons" id="gamingWeeklyCategories" hidden role="group" aria-label="本期選題分類">
                     <button class="fintech-mode-button gaming-mode-button active" type="button" data-gaming-category="release" aria-controls="gamingReleaseSection" aria-pressed="true">市場新遊動態</button>
                     <button class="fintech-mode-button gaming-mode-button" type="button" data-gaming-category="industry" aria-controls="gamingIndustrySection" aria-pressed="false">遊戲產業動態</button>
                 </div>
@@ -490,11 +490,11 @@
                     <label>結束日期 <input class="filter-input" id="gamingDateTo" type="date"></label>
                     <label>公司 <select class="filter-select" id="gamingCompanyFilter"><option value="">全部公司</option></select></label>
                     <label>搜尋新聞 <input class="filter-input fintech-keyword-input" id="gamingKeywordFilter" type="search" placeholder="標題、摘要、來源或命中詞"></label>
-                    <button class="btn btn-secondary btn-sm" type="button" id="gamingViewToggle" aria-controls="gamingAllNews" aria-expanded="false">查看全部新聞</button>
+                    <button class="btn btn-secondary btn-sm" type="button" id="gamingViewToggle" aria-controls="gamingAllNews" aria-expanded="true">查看本期選題</button>
                 </div>
             </div>
 
-            <div id="gamingWeekly">
+            <div id="gamingWeekly" hidden>
                 <section class="gaming-weekly-section" id="gamingReleaseSection" data-gaming-section="release" aria-labelledby="gamingReleaseTitle">
                     <h3 class="gaming-list-heading" id="gamingReleaseTitle">市場新遊動態 <span aria-live="polite"></span></h3>
                     <ul class="fintech-news-grid gaming-news-list" id="gamingReleaseList" role="list"></ul>
@@ -513,7 +513,7 @@
                 </section>
             </div>
 
-            <div id="gamingAllNews" hidden>
+            <div id="gamingAllNews">
                 <div class="fintech-toolbar gaming-toolbar">
                     <div class="fintech-mode-buttons gaming-mode-buttons" id="gamingModeButtons" role="group" aria-label="遊戲產業監測分類">
                         <button class="fintech-mode-button gaming-mode-button active" type="button" data-gaming-mode="all">全部遊戲產業</button>
@@ -877,6 +877,6 @@
     <script src="js/monitoring.js?v=20261211_05"></script>
     <script src="js/gaming.js?v=c3b8b65"></script>
     <script src="js/gaming-companies.js?v=20261211_04"></script>
-    <script src="js/app.js?v=20261211_05"></script>
+    <script src="js/app.js?v=20261215_01"></script>
 </body>
 </html>
