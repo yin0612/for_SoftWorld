@@ -85,7 +85,7 @@
     };
     const allRuleIds = [...new Set([...Object.values(parentRules).flat(), ...rules.map(item => item.id)])];
     const topics = {
-        all: [['new', '市場新遊'], ['license', '代理與授權'], ['ip', 'IP與商標'], ['service', '平台新服務'], ['policy', '商店政策'], ['business', '市場與公司營運'], ['general', '一般遊戲內容']],
+        all: [['new', '市場新遊'], ['license', '代理與授權'], ['ip', 'IP與商標'], ['policy', '商店政策'], ['business', '市場與公司營運'], ['general', '遊戲更新']],
         softworld: [['business', '集團與公司營運'], ['new', '旗下遊戲新作'], ['operation', '既有遊戲營運'], ['license', '代理與授權合作'], ['ip', 'IP延伸'], ['mycard', 'MyCard遊戲通路與服務'], ['other', '其他集團消息']],
         competitor: [['tw', '台灣遊戲同業'], ['global', '國際遊戲同業'], ['new', '新作與發行'], ['license', '代理與營運合作'], ['ip', 'IP授權與商標'], ['business', '營收與公司營運'], ['corporate', '併購投資與重大異動']],
         mobile: [['new', '新作與地區發行'], ['operation', '重大改版與營運'], ['activity', 'IP聯動與活動'], ['metrics', '榜單與商業表現'], ['shutdown', '停運與重大異動']],
@@ -176,7 +176,18 @@
             if (has(text, ['變更', '变更'])) tags.add('change');
             if (has(text, ['撤銷', '撤销'])) tags.add('revoke');
         }
-        if (content === 'player' || content === 'operation') tags.add('general');
+        // A version or crossover going live is not a new game launch.
+        const updateHeadline = /改版|更新|新版本|版本升[級级]|資料片|资料片|[聯联][名動动]|(?:異業|异业|跨界|跨業|跨业|品牌|聯合|联合|限定)合作|合作(?:活動|活动|企[劃畫划画]|角色)|新[賽赛]季|\b(?:DLC|patch|crossover)\b/i.test(title);
+        const gameUpdate = updateHeadline && !serviceOnly && !shutdown.test(title)
+            && !['policy', 'approval', 'approval-change', 'corporate', 'rights', 'market', 'service'].includes(weeklyStage)
+            && !storeRules.test(title) && !has(title, policyTopics)
+            && !/系[統统]更新|(?:韌體|固件)更新|更新(?:條款|条款|政策|規範|规范)/.test(title);
+        if (gameUpdate) {
+            tags.add('general');
+            if (!/新作|新[遊游](?:戲|戏)?首次|正式上市|事前[預预][約约]|公[測测]|封[測测]/.test(title)) tags.delete('new');
+        } else if (!updateHeadline && (content === 'player' || content === 'operation')) {
+            tags.add('general');
+        }
         if (!tags.size) tags.add('other');
         const markets = [['台港澳', ['台港澳', '臺港澳']], ['台灣', ['台灣', '臺灣', '台湾']], ['日本', ['日本']], ['韓國', ['韓國', '韩国']], ['中國', ['中國', '中国']], ['東南亞', ['東南亞', '东南亚', '泰國', '印尼']], ['全球', ['全球']]].filter(([, aliases]) => has(text, aliases)).map(([label]) => label);
         const platforms = [['手機', ['手遊', '手游', '手機', '手机', 'MOBILE', 'iOS', 'Android']], ['PC', ['PC', '端遊', '端游', '客戶端', '客户端']], ['主機', ['主機', '主机', 'PS5', 'Xbox', 'Switch']], ['網頁', ['網頁', '网页', 'H5', 'HTML5', 'PlayZone']], ['跨平台', ['跨平台', '全平台']]].filter(([, aliases]) => has(text, aliases)).map(([label]) => label);
