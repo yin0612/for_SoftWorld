@@ -177,8 +177,11 @@
             if (has(text, ['撤銷', '撤销'])) tags.add('revoke');
         }
         // A version or crossover going live is not a new game launch.
-        const updateHeadline = /改版|更新|新版本|版本升[級级]|資料片|资料片|[聯联][名動动]|(?:異業|异业|跨界|跨業|跨业|品牌|聯合|联合|限定)合作|合作(?:活動|活动|企[劃畫划画]|角色)|新[賽赛]季|\b(?:DLC|patch|crossover)\b/i.test(title);
-        const gameUpdate = updateHeadline && !serviceOnly && !shutdown.test(title)
+        const updateHeadline = /改版|更新|新版本|版本升[級级]|資料片|资料片|[聯联][名動动乘]|(?:異業|异业|跨界|跨業|跨业|品牌|聯合|联合|限定)合作|合作(?:活動|活动|企[劃畫划画]|角色)|新[賽赛]季|\b(?:DLC|patch|crossover)\b/i.test(title);
+        const crossover = /《[^》]+》/.test(title) && /攜手|携手|跨界|合作/.test(title)
+            && /快[閃闪]|[聖圣][誕诞]|限定|餐[飲饮]|[門门]市|主[題题]店|[贈赠]品|合作[禮礼]|[聯联]乘|[兌兑][換换]/.test(title);
+        const gameUpdate = (updateHeadline || crossover) && !serviceOnly && !shutdown.test(title)
+            && !/ETF|股[價价]|[權权]重股|[漲涨]停|[財财][報报]/i.test(title)
             && !['policy', 'approval', 'approval-change', 'corporate', 'rights', 'market', 'service'].includes(weeklyStage)
             && !storeRules.test(title) && !has(title, policyTopics)
             && !/系[統统]更新|(?:韌體|固件)更新|更新(?:條款|条款|政策|規範|规范)/.test(title);
