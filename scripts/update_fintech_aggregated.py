@@ -9,10 +9,13 @@ import hashlib
 import calendar
 import json
 import re
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
 from pathlib import Path
 from company_coverage import COMPANIES
 
@@ -301,6 +304,30 @@ def within_collection_range(row, start, end, now):
         return False
 
 
+def open_feed(request):
+    """Pause on throttling and respect Retry-After before retrying the same feed."""
+    for attempt in range(3):
+        try:
+            return urllib.request.urlopen(request, timeout=25)
+        except urllib.error.HTTPError as exc:
+            if exc.code != 429 or attempt == 2:
+                raise
+            delay = 10 * (2 ** attempt)
+            retry_after = exc.headers.get('Retry-After', '').strip()
+            if retry_after:
+                try:
+                    minimum = int(retry_after) if retry_after.isdigit() else (
+                        parsedate_to_datetime(retry_after).timestamp() - time.time()
+                    )
+                    delay = max(delay, minimum)
+                except (TypeError, ValueError, OverflowError):
+                    raise exc
+            if delay > 120:
+                raise
+            exc.close()
+            time.sleep(delay)
+
+
 def main() -> int:
     config = json.loads(SOURCE_CONFIG.read_text(encoding="utf-8"))
     huike_rules = load_huike_rules()
@@ -321,7 +348,7 @@ def main() -> int:
             feed_url = google_feed_url(domain, start.isoformat(), end.isoformat(), topic_terms, source)
             try:
                 request = urllib.request.Request(feed_url, headers={"User-Agent": "SoftWorldMonitoring/1.0"})
-                with urllib.request.urlopen(request, timeout=25) as response:
+                with open_feed(request) as response:
                     rows, error = parse_feed(response.read(), source, feed_url, fetched_at, huike_rules)
                 if error:
                     errors.append({"source_id": source["id"], "topic": _topic_name, "error": error})
