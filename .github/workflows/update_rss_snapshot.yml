@@ -2,6 +2,8 @@ name: 每小時官方 RSS 備援快照
 on:
   schedule:
     - cron: '23 * * * *'
+    # 錯開尖峰，僅在上一份備援已滿一小時時補跑。
+    - cron: '53 * * * *'
   workflow_dispatch:
 permissions:
   contents: write
@@ -11,18 +13,63 @@ concurrency:
 jobs:
   rss-backup:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
+        with:
+          # 佇列中的前一份快照可能已提交，從最新 main 讀取時間。
+          ref: main
+      - name: 檢查兩份快照的實際產生時間
+        id: due
+        env:
+          PRIMARY: ${{ github.event_name == 'workflow_dispatch' || github.event.schedule == '23 * * * *' }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, time
+          from datetime import datetime
+          from pathlib import Path
+
+          def due(name, seconds):
+              try:
+                  stamp = json.loads(Path(f'data/{name}.json').read_text())['generated_at']
+                  age = time.time() - datetime.fromisoformat(stamp.replace('Z', '+00:00')).timestamp()
+                  return not 0 <= age < seconds
+              except (OSError, ValueError, KeyError, TypeError, AttributeError):
+                  return True
+
+          print('rss=' + str(os.environ['PRIMARY'] == 'true' or due('rss-snapshot', 3600)).lower())
+          print('aggregate=' + str(due('fintech-aggregated', 21600)).lower())
+          PY
       - uses: actions/setup-node@v4
+        if: steps.due.outputs.rss == 'true'
         with:
           node-version: '22'
       - name: 驗證來源、規則與日期
+        if: steps.due.outputs.rss == 'true'
         run: node --test tests/*.test.mjs worker/src/*.test.mjs
       - name: 更新官方 RSS metadata 快照
+        if: steps.due.outputs.rss == 'true'
         run: node scripts/update_rss_snapshot.mjs
       - uses: stefanzweifel/git-auto-commit-action@v5
+        if: steps.due.outputs.rss == 'true'
         with:
           commit_message: 'auto: 更新官方 RSS 備援快照 [skip ci]'
           file_pattern: 'data/rss-snapshot.json'
           branch: main
+      - uses: actions/setup-python@v5
+        if: github.event_name == 'schedule' && steps.due.outputs.aggregate == 'true'
+        with:
+          python-version: '3.11'
+      - name: 聚合快照逾六小時時補跑既有驗證及更新
+        if: github.event_name == 'schedule' && steps.due.outputs.aggregate == 'true'
+        run: |
+          python scripts/company_coverage.py --check
+          python -m unittest discover -s scripts -p 'test_*.py'
+          python scripts/update_fintech_aggregated.py
+          python scripts/verify_sources.py
+      - uses: stefanzweifel/git-auto-commit-action@v5
+        if: github.event_name == 'schedule' && steps.due.outputs.aggregate == 'true'
+        with:
+          commit_message: 'auto: 補更新 Google News RSS 聚合資料 [skip ci]'
+          branch: main
+          file_pattern: 'data/fintech-aggregated.json data/source-verification.json data/company-coverage-health.json'
