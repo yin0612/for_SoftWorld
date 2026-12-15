@@ -387,51 +387,86 @@
                     <h3 id="sensorTowerHeading" style="font-size:1.05rem">Sensor Tower 週報</h3>
                     <p style="font-size:.9rem">台灣遊戲營收排名｜每週一查核後更新</p>
                 </div>
-                <span id="sensorTowerStatus" role="status" style="font-size:.9rem">尚未發布</span>
-                <div id="sensorTowerFiles" style="display:flex;flex-wrap:wrap;gap:8px"></div>
+                <span id="sensorTowerStatus" role="status" style="font-size:.9rem">查詢中…</span>
+                <details id="sensorTowerLatest">
+                    <summary class="btn btn-secondary btn-sm" style="cursor:pointer">最近一次的週報 ▾</summary>
+                    <div id="sensorTowerFiles" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px" aria-live="polite"></div>
+                </details>
             </section>
             <script>
                 (() => {
                     const status = document.getElementById('sensorTowerStatus');
                     const files = document.getElementById('sensorTowerFiles');
+                    const latest = document.getElementById('sensorTowerLatest');
                     let loading = false;
-                    async function refreshReport() {
+                    let displayed = '';
+
+                    async function showPair(date) {
+                        if (typeof date !== 'string' || !/^20[0-9]{6}$/.test(date)) throw new Error('Invalid date');
+                        const iso = date.slice(0, 4) + '-' + date.slice(4, 6) + '-' + date.slice(6);
+                        const friday = new Date(iso + 'T00:00:00Z');
+                        if (friday.getUTCDay() !== 5 || friday.toISOString().slice(0, 10) !== iso || friday > new Date()) {
+                            throw new Error('Invalid report Friday');
+                        }
+                        const links = await Promise.all([['Word', 'docx'], ['Excel', 'xlsx']].map(async ([label, ext]) => {
+                            const name = 'Sensor_Tower_Weekly_' + date + '.' + ext;
+                            const check = await fetch('./' + name, { method: 'HEAD', cache: 'no-store' });
+                            if (!check.ok || check.headers.get('content-length') === '0' ||
+                                /text\/html/i.test(check.headers.get('content-type'))) throw new Error('Report unavailable');
+                            const link = document.createElement('a');
+                            link.className = 'btn btn-primary btn-sm';
+                            link.href = './' + name;
+                            link.download = name;
+                            link.textContent = '下載 ' + label;
+                            return link;
+                        }));
+                        files.replaceChildren(...links);
+                        displayed = iso.replaceAll('-', '/');
+                        status.textContent = '資料日期 ' + displayed;
+                    }
+
+                    // 索引缺漏或當期尚未部署完整時，從已公開的成對檔案找最近一期。
+                    async function findLatest(skip) {
+                        const response = await fetch('https://api.github.com/repos/yin0612/for_SoftWorld/contents/?ref=main', { cache: 'no-cache' });
+                        if (!response.ok) throw new Error('Cannot list reports');
+                        const entries = await response.json();
+                        const names = new Set(entries.filter(item => item.type === 'file' && item.size > 0).map(item => item.name));
+                        const dates = [];
+                        for (const name of names) {
+                            const match = /^Sensor_Tower_Weekly_(20[0-9]{6})\.docx$/.exec(name);
+                            if (match && match[1] !== skip && names.has('Sensor_Tower_Weekly_' + match[1] + '.xlsx')) dates.push(match[1]);
+                        }
+                        for (const date of dates.sort().reverse()) {
+                            try { await showPair(date); return; } catch { /* 繼續檢查較早期別 */ }
+                        }
+                        if (skip || dates.length || displayed) throw new Error('No accessible pair');
+                        status.textContent = '尚無已公開的週報';
+                        files.textContent = 'Word 和 Excel 公開後即可下載。';
+                    }
+
+                    async function refreshReport(event) {
                         if (loading || location.hash.split('?')[0] !== '#/gaming' || document.hidden) return;
                         loading = true;
+                        if (!displayed) files.textContent = '正在查詢最近一期…';
+                        if (!displayed || event?.type === 'toggle') status.textContent = '查詢中…';
+                        let date;
                         try {
-                            const response = await fetch('./sensor-tower-latest.json', { cache: 'no-store' });
-                            if (response.status === 404 && !files.childElementCount) {
-                                status.textContent = '尚未發布';
-                                return;
+                            try {
+                                const response = await fetch('./sensor-tower-latest.json', { cache: 'no-store' });
+                                if (!response.ok) throw new Error('Index unavailable');
+                                date = (await response.json()).date;
+                                await showPair(date);
+                            } catch {
+                                await findLatest(date);
                             }
-                            if (!response.ok) throw new Error('Report index unavailable');
-                            const { date } = await response.json();
-                            if (typeof date !== 'string' || !/^20[0-9]{6}$/.test(date)) throw new Error('Invalid date');
-                            const iso = date.slice(0, 4) + '-' + date.slice(4, 6) + '-' + date.slice(6);
-                            const friday = new Date(iso + 'T00:00:00Z');
-                            if (friday.getUTCDay() !== 5 || friday.toISOString().slice(0, 10) !== iso || friday > new Date()) {
-                                throw new Error('Invalid report Friday');
-                            }
-                            const links = await Promise.all([['Word', 'docx'], ['Excel', 'xlsx']].map(async ([label, ext]) => {
-                                const name = 'Sensor_Tower_Weekly_' + date + '.' + ext;
-                                const check = await fetch('./' + name, { method: 'HEAD', cache: 'no-store' });
-                                if (!check.ok || check.headers.get('content-length') === '0' ||
-                                    /text\/html/i.test(check.headers.get('content-type'))) throw new Error('Report unavailable');
-                                const link = document.createElement('a');
-                                link.className = 'btn btn-primary btn-sm';
-                                link.href = './' + name;
-                                link.download = name;
-                                link.textContent = '下載 ' + label;
-                                return link;
-                            }));
-                            files.replaceChildren(...links);
-                            status.textContent = '資料日期 ' + iso.replaceAll('-', '/');
                         } catch {
-                            if (!files.childElementCount) status.textContent = '週報暫時無法下載，請稍後再試';
+                            if (!displayed) files.textContent = '請稍後重新展開查詢。';
+                            status.textContent = displayed ? '資料日期 ' + displayed + '（更新暫時失敗）' : '暫時無法查詢，請稍後再試';
                         } finally {
                             loading = false;
                         }
                     }
+                    latest.addEventListener('toggle', event => { if (latest.open) refreshReport(event); });
                     window.addEventListener('hashchange', refreshReport);
                     document.addEventListener('visibilitychange', refreshReport);
                     window.addEventListener('online', refreshReport);
