@@ -2005,6 +2005,11 @@ function isGamingMonitoringArticle(news) {
 }
 
 function gamingArticleInMode(news, mode) {
+    if (mode === 'new' || mode === 'industry') {
+        const model = window.GamingMonitoring;
+        const isNew = model.classify(news).topics.includes('new');
+        return mode === 'new' ? isNew : !isNew || model.weeklyEvent(news)?.section === 'industry';
+    }
     if (mode === 'all' || articleHasAnyMonitoringRule(news, GAMING_MODE_RULE_IDS[mode])) return true;
     if (mode !== 'platform' && mode !== 'approval') return false;
     return [news, ...(news.relatedReports || [])].some(report => {
@@ -2050,14 +2055,14 @@ function renderGamingKeywordPills(articles) {
     if (!container) return;
     container.replaceChildren();
     const model = window.GamingMonitoring;
-    const scopes = [['', '全部子主題'], ...(model?.topics[gamingMode] || [])];
+    const scopes = (model?.topics.all || []).filter(([id]) => id !== 'new');
     scopes.forEach(([id, label]) => {
         const pill = document.createElement('button');
         pill.type = 'button';
         pill.className = 'fintech-mode-button gaming-mode-button gaming-topic-button' + (id === gamingTopic ? ' active' : '');
         pill.setAttribute('aria-pressed', String(id === gamingTopic));
         pill.textContent = `${label} ${articles.filter(article => !id || model.classify(article).topics.includes(id)).length} 篇`;
-        pill.addEventListener('click', () => { gamingTopic = id; gamingPage = 1; renderGamingMonitoring(); });
+        pill.addEventListener('click', () => { gamingTopic = gamingTopic === id ? '' : id; gamingPage = 1; renderGamingMonitoring(); });
         container.appendChild(pill);
     });
 }
@@ -2272,7 +2277,7 @@ function renderGamingAllNews(articles, keyword, company) {
     renderGamingKeywordPills(filtered);
     const selected = filtered.filter(article => !gamingTopic || model.classify(article).topics.includes(gamingTopic));
     const active = document.getElementById('gamingActiveFilters');
-    active.textContent = [getGamingModeLabel(), (model.topics[gamingMode] || []).find(([id]) => id === gamingTopic)?.[1],
+    active.textContent = [getGamingModeLabel(), (model.topics.all || []).find(([id]) => id === gamingTopic)?.[1],
         company, selectedSource, keyword && '搜尋「' + keyword + '」', state.market, state.platform,
         model.eventLabels[state.event], state.content && document.getElementById('gamingContentFilter').selectedOptions[0]?.textContent]
         .filter(Boolean).join(' ／ ');
@@ -2284,7 +2289,7 @@ function renderGamingAllNews(articles, keyword, company) {
     loadMore.hidden = visible.length >= selected.length;
 }
 
-function getGamingModeLabel() { return ({ all: '全部遊戲產業', softworld: '智冠集團與旗下遊戲', competitor: '遊戲競業', mobile: '高營收手遊', platform: '平台、主機與電競', approval: '中國遊戲版號與審批' })[gamingMode]; }
+function getGamingModeLabel() { return ({ all: '全部遊戲產業', new: '市場新遊', industry: '遊戲產業', softworld: '智冠集團與旗下遊戲', competitor: '遊戲競業', mobile: '高營收手遊', platform: '平台、主機與電競', approval: '中國遊戲版號與審批' })[gamingMode]; }
 
 function initGamingCompanyOptions(select) {
     const model = window.GamingCompanies;
@@ -2354,7 +2359,7 @@ function initGamingMonitoringPage() {
     }
     for (const button of document.querySelectorAll('[data-gaming-mode]')) {
         button.addEventListener('click', () => {
-            gamingMode = button.dataset.gamingMode;
+            gamingMode = gamingMode === button.dataset.gamingMode ? 'all' : button.dataset.gamingMode;
             gamingTopic = '';
             document.getElementById('gamingEventFilter').value = '';
             refilter();
