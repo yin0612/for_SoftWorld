@@ -850,6 +850,7 @@ let trendScope = 'focus';
 let trendRangeDays = 14;
 // 國內支付是此頁主要監測目的；首次進入與清除篩選都回到台灣支付視圖。
 let fintechMode = 'taiwan';
+let fintechShowWeekly = false;
 let fintechPage = 1;
 const FINTECH_PER_PAGE = 20;
 const FINTECH_FOLDER_IDS = new Set(['folder_2', 'folder_5', 'folder_6']);
@@ -1616,6 +1617,30 @@ function fintechSearchText(news) {
     ].filter(Boolean).join(' ').toLowerCase();
 }
 
+function getFintechWeeklySelections(articles, from, to) {
+    const selections = [];
+    for (const article of articles) {
+        if (!article.date || article.date < from || article.date > to) continue;
+        const title = plainFintechText(article.title).normalize('NFKC');
+        if (trendLowSignalTitle(title) || trendRoundupTitle(title)) continue;
+        const event = trendEventType(title)?.label;
+        if (!event || event === '市場／排行') continue;
+        // 主管機關或牌照出現在標題時，還需要明確的監理動作。
+        if (event === '監理／法規' && !/公告|發布|公布|提出|預告|通過|實施|施行|生效|修[正訂法]|核[准發]|獲[批准]|批准|徵詢|草案|新規|新制|已立法|approv(?:es?|ed)|grants?|issues?|adopts?|publish(?:es|ed)|propos(?:es?|ed)|takes? effect|consultation|new rules/i.test(title)) continue;
+
+        const headline = normalizedTrendTitle(title);
+        const figures = (title.match(/\d+(?:[.,]\d+)*/g) || []).join('|');
+        const existing = selections.find(selection => selection.event === event && selection.headline === headline
+            && selection.article.date === article.date && selection.figures === figures);
+        if (!existing) {
+            selections.push({ article, event, headline, figures, relatedReports: [] });
+        } else if (article.url !== existing.article.url && !existing.relatedReports.some(report => report.url === article.url)) {
+            existing.relatedReports.push(article);
+        }
+    }
+    return selections;
+}
+
 function updateFintechModeButtons() {
     document.querySelectorAll('[data-fintech-mode]').forEach((button) => {
         const isActive = button.getAttribute('data-fintech-mode') === fintechMode;
@@ -1862,6 +1887,22 @@ function createFintechArticleCard(news, options = {}) {
     card.append(header);
     if (keyPoint) card.appendChild(keyPoint);
     card.append(title, excerpt, evidence, footer, provenanceDetails);
+    if (options.relatedReports?.length) {
+        const details = document.createElement('details');
+        details.className = 'fintech-card-provenance-details';
+        const toggle = document.createElement('summary');
+        toggle.className = 'fintech-provenance-toggle';
+        toggle.textContent = `相關報導（${options.relatedReports.length}）`;
+        const list = document.createElement('ul');
+        list.className = 'fintech-card-provenance';
+        options.relatedReports.forEach(report => {
+            const item = document.createElement('li');
+            item.append(gamingArticleLink(`${report.source}｜${plainFintechText(report.title)}`, report.url));
+            list.appendChild(item);
+        });
+        details.append(toggle, list);
+        card.appendChild(details);
+    }
     return card;
 }
 
@@ -1872,6 +1913,8 @@ function renderFintechMonitoring() {
     const loadMore = document.getElementById('fintechLoadMore');
     if (!summary || !grid || !resultCount || !loadMore) return;
     updateFintechModeButtons();
+    const viewToggle = document.getElementById('fintechViewToggle');
+    if (viewToggle) viewToggle.textContent = fintechShowWeekly ? '查看全部新聞' : '查看本期選題';
 
     if (monitoringDataMode !== 'verified') {
         const isLoading = monitoringDataMode === 'loading';
@@ -1913,13 +1956,34 @@ function renderFintechMonitoring() {
             || (fintechMode === 'stablecoin' && isStablecoinArticle(article));
         const matchSource = !selectedSource || article.source === selectedSource;
         const matchKeyword = !keyword || fintechSearchText(article).includes(keyword);
-        return matchMode && matchSource && matchKeyword;
+        return matchMode && (fintechShowWeekly || (matchSource && matchKeyword));
     });
     if (fintechMode === 'stablecoin') {
         filtered.sort((a, b) => {
             const dateDelta = String(b.date || '').localeCompare(String(a.date || ''));
             return dateDelta || stablecoinDisplayPriority(b) - stablecoinDisplayPriority(a);
         });
+    }
+
+    if (fintechShowWeekly) {
+        const { to } = getRollingMonitoringDateRange();
+        const from = new Date(Date.parse(to) - 6 * 86_400_000).toISOString().slice(0, 10);
+        const selections = getFintechWeeklySelections(filtered, from, to).flatMap(({ article, event, relatedReports }) => {
+            const reports = [article, ...relatedReports];
+            const primary = reports.find(report => (!selectedSource || report.source === selectedSource)
+                && (!keyword || fintechSearchText(report).includes(keyword)));
+            return primary ? [{ article: primary, event, relatedReports: reports.filter(report => report !== primary) }] : [];
+        });
+        const visible = selections.slice(0, fintechPage * FINTECH_PER_PAGE);
+        resultCount.textContent = `本期選題（${from} 至 ${to}）｜顯示 ${visible.length}／${selections.length} 則事件`;
+        grid.replaceChildren();
+        visible.forEach(({ article, event, relatedReports }) => grid.appendChild(createFintechArticleCard(article, {
+            categoryLabels: [...getFintechCategoryLabels(article), event], relatedReports
+        })));
+        if (!visible.length) grid.appendChild(makeFintechEmptyState('🔍', '本期暫無符合選題的新聞',
+            '可調整分類、來源或搜尋文字，也可切回查看全部新聞。'));
+        loadMore.hidden = visible.length >= selections.length;
+        return;
     }
 
     const visible = filtered.slice(0, fintechPage * FINTECH_PER_PAGE);
@@ -1950,7 +2014,16 @@ function initFintechMonitoringPage() {
     const keywordFilter = document.getElementById('fintechKeywordFilter');
     const clearButton = document.getElementById('fintechClearFilters');
     const loadMoreButton = document.getElementById('fintechLoadMoreBtn');
+    const viewToggle = document.getElementById('fintechViewToggle');
 
+    if (viewToggle && !viewToggle.dataset.bound) {
+        viewToggle.dataset.bound = 'true';
+        viewToggle.addEventListener('click', () => {
+            fintechShowWeekly = !fintechShowWeekly;
+            fintechPage = 1;
+            renderFintechMonitoring();
+        });
+    }
     if (modeButtons && !modeButtons.dataset.bound) {
         modeButtons.dataset.bound = 'true';
         modeButtons.querySelectorAll('[data-fintech-mode]').forEach((button) => {
