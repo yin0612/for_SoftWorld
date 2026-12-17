@@ -582,6 +582,7 @@
                     <label class="sr-only" for="fintechKeywordFilter">搜尋金融科技新聞</label>
                     <input class="filter-input fintech-keyword-input" id="fintechKeywordFilter" type="search" placeholder="搜尋標題、摘要或命中詞">
                     <button class="btn btn-ghost btn-sm fintech-clear-button" id="fintechClearFilters" type="button">清除篩選</button>
+                    <button class="btn btn-secondary btn-sm" id="fintechViewToggle" type="button" aria-controls="fintechNewsGrid fintechResultCount">查看本期選題</button>
                 </div>
             </div>
 
@@ -590,7 +591,7 @@
                 <summary class="fintech-glossary-toggle">資料來源與名詞口徑</summary>
                 <div class="fintech-glossary-content"><strong>國內優先：</strong>台灣支付視圖涵蓋電子支付、行動支付、第三方支付、金流、收單、電子票證、信用卡、支付監理與防詐；另設「智冠金融服務」視圖，專門收錄一帆數位、發票大師、簡單付／簡單支付。官方 RSS 來源包含中央社、聯卡中心多頻道、卡優、自由、TechNews、科技報橘等。鉅亨、東森財經、工商時報、MoneyDJ、今周刊等沒有穩定官方 RSS 時，改以「官方網域＋Google News RSS」補位，卡片會標示「Google News 聚合」，不等同媒體官方 RSS。<strong>國際新聞提示：</strong>國際金融科技卡片會在標題上方顯示一行「中文重點」，由 RSS 標題自動翻譯，僅供快速閱讀；翻譯服務暫時不可用時會顯示關鍵詞式備援，原文標題與連結仍是判讀依據。<strong>名詞提示：</strong>「穩定幣」仍是獨立規則，一般加密貨幣或區塊鏈文章不會僅因泛稱自動歸入穩定幣；奧丁丁／OwlPay 只有在同時出現穩定幣、鏈上支付、加密資產或金融科技語境時才列入，並在穩定幣視圖置頂。</div>
             </details>
-            <p class="fintech-result-count" id="fintechResultCount">正在載入金融科技真實新聞</p>
+            <p class="fintech-result-count" id="fintechResultCount" aria-live="polite">正在載入金融科技真實新聞</p>
             <div class="fintech-news-grid" id="fintechNewsGrid"></div>
             <div class="fintech-load-more" id="fintechLoadMore" hidden>
                 <button class="btn btn-secondary" id="fintechLoadMoreBtn" type="button">載入更多新聞</button>
@@ -873,6 +874,6 @@
     <script src="js/monitoring.js?v=20261211_05"></script>
     <script src="js/gaming.js?v=c3b8b65"></script>
     <script src="js/gaming-companies.js?v=20261211_04"></script>
-    <script src="js/app.js?v=20261215_02"></script>
+    <script src="js/app.js?v=20261217_01"></script>
 </body>
 </html>
