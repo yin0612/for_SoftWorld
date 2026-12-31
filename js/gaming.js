@@ -108,7 +108,7 @@
     const ruleUpdate = /[更修][新訂订]|[實实]施|生效|開放|开放|允[許许]|規[範則]|规[范则]|[條条]款|[協协][議议]|加[強强]|必[須须]|[強强]制|禁止|updated?|revis(?:es?|ed|ion)|guidelines|allows?|mandatory|requires?|takes? effect/i;
     function policyPlatform(text, title = text) {
         const context = text === title ? text : title + '\n' + text;
-        const platform = policyPlatforms.find(([, , pattern]) => pattern.test(context))?.[0];
+        const platform = policyPlatforms.find(([, , pattern]) => pattern.test(context))?.[0] || (/PlayStation/i.test(context) ? 'PlayStation' : '');
         const hasFeeChange = (storeTerms.test(text) || text.includes('수수료')) && policyChange.test(text);
         const hasRuleChange = (storeRules.test(text) || has(text, policyTopics))
             && (policyChange.test(text) || ruleUpdate.test(text));
@@ -131,7 +131,7 @@
         const text = textFor(article), title = article.title || '', ruleIds = ids(article);
         const events = Object.keys(stages).filter(key => has(text, stages[key]));
         const weeklyStage = weeklyEvent(article)?.stage;
-        if (weeklyStage === 'launch' && !events.includes('launch')) events.push('launch');
+        if (['launch','test','beta','recruit','preorder','delay','shutdown'].includes(weeklyStage) && !events.includes(weeklyStage)) events.push(weeklyStage);
         if (events.includes('planned') && !has(title, stages.launch.filter(term => !['launch', 'release'].includes(term)))) {
             const index = events.indexOf('launch'); if (index >= 0) events.splice(index, 1);
         }
@@ -203,6 +203,9 @@
     }
     function isIndex(article) { return /^(?:標籤\s*[:：]|标签\s*[:：]|討論牆\s*[|｜]|搜尋結果|搜索结果)/i.test(article.title || ''); }
     const weeklySubjects = [
+        ['跑跑卡丁車', ['跑跑卡丁車', '跑跑卡丁车', 'KartRider']],
+        ['ODIN Q', ['ODIN Q', '奧丁 Q', '奥丁 Q']],
+        ['三國群英傳：武魂', ['三國群英傳：武魂', '三國群英傳：格鬥版']],
         ...products.filter(([label]) => !services.includes(label)),
         ['瑪奇Mobile', ['瑪奇Mobile', '玛奇Mobile', 'Mabinogi Mobile', '瑪奇手遊']],
         ['仙劍奇俠傳四重製版', ['仙劍奇俠傳四重製版', '仙劍奇俠傳四：重製版', '仙剑奇侠传四重制版', '仙剑奇侠传四：重制版', '仙劍四重製版', '仙剑四重制版']],
@@ -260,7 +263,8 @@
         const match = text.match(/(?:(\d{4})\s*年\s*)?(\d{1,2})\s*(?:月\s*|\/\s*)(\d{1,2})\s*(?:日|號|号)?/);
         if (!match || !published) return '';
         const [, year = published.slice(0, 4), month, day] = match;
-        return [year, month.padStart(2, '0'), day.padStart(2, '0')].join('-');
+        const nextYear = !match[1] && (/明年/.test(text) || (published.slice(5, 7) === '12' && Number(month) === 1));
+        return [nextYear ? Number(year) + 1 : year, month.padStart(2, '0'), day.padStart(2, '0')].join('-');
     }
 
     function isOpenBetaNews(clauses, title) {
@@ -273,20 +277,32 @@
     }
 
     function identifyWeeklyEvent(text, title, ruleIds, published) {
-        const game = namedSubject(title) || quoteSubject(title) || namedSubject(text) || quoteSubject(text);
-        const companyNames = gameCompanies.filter(name => has(title, [name]));
+        const quoted = quoteSubject(title);
+        const exact = weeklySubjects.find(([, aliases]) => aliases.some(alias => subjectKey(alias) === subjectKey(quoted)));
+        const game = exact?.[0] || (quoted && !/^(?:ODIN|奧丁|奥丁)\s*Q[:：]/i.test(quoted) ? quoted : namedSubject(title))
+            || namedSubject(text) || quoteSubject(text);
+        const companyNames = [...new Set([...gameCompanies.filter(name => has(title, [name])),
+            ...(root.GamingCompanies?.mentionedCompanies({ title }) || [])])];
         const company = companyNames.join('／') || gameCompanies.find(name => has(text, [name])) || '';
         const platform = text.match(store)?.[0] || '';
         const market = marketKey(text);
         const local = /台灣|香港|澳門/.test(market);
         const releaseContext = game && !services.some(service => subjectKey(service) === subjectKey(game))
-            && (Boolean(namedSubject(text)) || gameMedium.test(text) || gameDevelopment.test(text)
+            && (Boolean(namedSubject(text)) || company || gameMedium.test(text) || gameDevelopment.test(text)
                 || has(game, ['Mobile']) || /mobile$/i.test(game)
                 || /[台臺]港澳|(?:代理|手遊|手游).{0,15}《/.test(text)
                 || ruleIds.some(id => allRuleIds.includes(id) && id !== 'softworld-brand'));
         const gameContext = releaseContext || company || gameMedium.test(text);
         const event = (section, stage, priority, subject, details = {}) => ({ section, stage, priority, subject, market, ...details });
 
+        if (/^(?:IT早报|IT早報)|被.{0,5}拒絕|並無停運|否認停運|不會關服|未計畫停運|禮包碼|兌換碼|配件|周[邊边]|手把|控制器|滑鼠|鍵盤|耳機|耳机|促銷|促销|折扣|特價|穩定幣|金融科技/.test(title)) return null;
+        const channel = text.match(/MyCard|GASH|ONE\s*Store|JustPlay|FunOne|Steam|Google Play|App Store|PlayStation/i)?.[0];
+        if (channel && /點數|儲值|會員|登入|網頁商城|第三方支付|通路/.test(text)
+            && /合作|整合|改至|改用|導入|串接|支援|開通|轉移|啟用/.test(text)) {
+            return event('industry', 'payment', 3, channel);
+        }
+        if (/遊戲法規|遊戲管理條例|网络游戏管理/.test(text) && /修訂|公布|實施|生效|征求意见/.test(text))
+            return event('industry', 'policy', 3, '遊戲法規');
         const policyStore = policyPlatform(text, title);
         if (policyStore) {
             return event('industry', 'policy', 3, policyStore);
@@ -300,20 +316,36 @@
             return event('industry', stage, 3, singleGame || stage === 'approval-change' ? game || company || '中國遊戲版號' : '中國遊戲版號',
                 { market: '中國', batch });
         }
-        if (!gameContext) return null;
+        if (!gameContext && !game) return null;
+        if (game && /停止營運|結束營運|终止运营|停止运营|停[運运]|[關关]服/.test(title)) {
+            return event('industry', 'shutdown', 3, game, { scheduledDay: releaseDay(title, published) });
+        }
         if (corporate.test(text)) return event('industry', 'corporate', 3, company || game);
         if (shutdown.test(text) && (!nonRelease.test(text) || /停止(?:更新|開發|开发)|停[運运]|[關关]服/.test(text))) {
             return event('industry', 'shutdown', 3, game || company);
         }
         if (ipRights.test(text)) return event('industry', 'rights', 3, game || company);
+        if (releaseContext && debutData.test(text) && /首[週周日月]/.test(text)) return event('release', 'debut', 2, game, { verifyFigures: true });
         if (marketData.test(text) && (game || /市[場场]|[產产][業业]|消[費费]/.test(text))) {
             return event('industry', 'market', 2, game || company, { verifyFigures: true });
         }
         if (platform && gameMedium.test(text) && /正式啟用|正式启用|開放.{0,8}創作者|开放.{0,8}创作者|[終终]止.{0,10}服務|[终終]止.{0,10}服务/.test(text)) {
             return event('industry', 'service', 2, platform);
         }
-        if (!releaseContext || otherMedium.test(title) || routineHeadline.test(title)) return null;
-        if (local && publishingDeal.test(text) && !nonRelease.test(text)) return event('release', 'distribution', 3, game);
+        if (!game || otherMedium.test(title) || /尚未|仍未|未曾|未[曾有]?公[布開开]|未定|暫無|尚無|並未|并未|沒有公布|没有公布|未確認|未确定|取消上市/.test(text)) return null;
+        if (/延期|延後上市|推遲發售/.test(title)) return event('release', 'delay', 3, game);
+        if (/更換代理|代理商變更|更換發行商/.test(title)) return event('release', 'transfer', 3, game);
+        const closed = /封[測测]|封[閉闭][測测][試试]|\bCBT\b|closed beta/i.test(text);
+        if ((closed || /公測|OBT/i.test(text)) && /招募|募集|報名|申請/.test(title) && !/結束|截止/.test(title))
+            return event('release', 'recruit', 2, game, { testType: closed ? '封測' : '公測' });
+        if (routineHeadline.test(title) || /改版|節慶|聯名|新角色|新造型|更新內容/.test(title)) return null;
+        if (closed && /展開|開跑|開放|啟動|開始|日程|時程|日期|\d+\s*[月/]|starts?/i.test(text) && !/結束|截止|取消/.test(title))
+            return event('release', 'test', 3, game, { scheduledDay: releaseDay(text, published) });
+        if (/搶先預約|抢先预约|事前登錄|事前預約/.test(text) && /開放|啟動|開跑|展開|開始|同步/.test(text) && !releaseDate.test(text))
+            return event('release', 'preorder', 3, game);
+        if (/首次公開|首度公開|首度曝光/.test(title) && (releaseContext || company)) return event('release', 'announce', 2, game);
+        if (!releaseContext) return null;
+        if ((publishingDeal.test(text) || /取得.{0,80}代理權/.test(text)) && !launchDone.test(title) && !nonRelease.test(text)) return event('release', 'distribution', 3, game, market ? {} : { reason: '代理地區待核對' });
         const releaseClauses = text.split(/[，,。！？!?；;｜|]/).filter(clause => !nonRelease.test(clause));
         const datedClause = releaseClauses.find(clause => releaseAction.test(clause) && releaseDay(clause, published));
         const scheduledDay = datedClause ? releaseDay(datedClause, published) : '';
@@ -326,7 +358,7 @@
         }
         if (nonRelease.test(title)) return null;
         if (!routineReport.test(title) && isOpenBetaNews(releaseClauses, title)) {
-            return event('release', 'beta', local ? 3 : 2, game);
+            return event('release', 'beta', local ? 3 : 2, game, { scheduledDay: releaseDay(text, published) });
         }
         if (debutData.test(text)) return event('release', 'debut', 2, game, { verifyFigures: true });
         if ((local || company || gameDevelopment.test(text) || market === '全球') && preorder.test(text)) {
@@ -348,8 +380,29 @@
             ? firstParagraph(article).split('。', 1)[0] : '';
         const leadEvent = lead ? identifyWeeklyEvent(lead, title, ruleIds, article.date || '') : null;
         const meaningfulException = leadEvent && ['corporate', 'rights'].includes(leadEvent.stage);
-        const event = titleEvent || (leadEvent && (meaningfulException || !isRoutine(article))
+        let event = titleEvent || (leadEvent && (meaningfulException || !isRoutine(article))
             ? leadEvent : null);
+        if (event) {
+            const names = root.GamingCompanies?.mentionedCompanies(article) || new Set();
+            const domestic = root.GamingCompanies?.groups.find(([label]) => label === '台灣')?.[1] || [];
+            const tracked = domestic.some(row => names.has(row.name));
+            if ([...names].some(name => root.GamingCompanies?.priority?.has(name))) event.priority += 1;
+            if (event.section === 'release' && !tracked && !namedSubject(title)
+                && !/台灣|香港|澳門/.test(event.market) && !/經典|重製|續作|懷舊|跨平台|手遊化|知名IP/.test(title)) {
+                if (event.reason || event.market || /新作|新遊|自研|獨家/.test(title)) event.reason ||= '海外作品重大性待確認';
+                else event = null;
+            }
+            if (event) {
+                if (/App Store.{0,10}(?:預估|顯示)/i.test(title)) event.reason ||= '據 App Store 顯示，上市日待官方確認';
+                event.platform = [...title.matchAll(/PlayStation\s*\d?|PS[45]|Steam|Switch\s*2?|Xbox|\bPC\b|iOS|Android/gi)]
+                    .map(m => subjectKey(m[0])).sort().join(',');
+                if (['test', 'beta'].includes(event.stage)) {
+                    event.scheduledDay ||= releaseDay(firstParagraph(article).split('。')[0], article.date);
+                    event.progress = event.scheduledDay > article.date || /預定|將於|明年|日程|時程|即將/.test(title) ? '已公告時程'
+                        : /今日|即日|已開|正式展開|今起/.test(title) ? '已開測' : '開測狀態待查';
+                }
+            }
+        }
         weeklyCache.set(article, event);
         return event;
     }
@@ -376,12 +429,13 @@
 
     function weeklyEvents(articles) {
         const bySubject = new Map();
-        const details = ['market', 'batch', 'scheduledDay'];
+        const details = ['market', 'batch', 'scheduledDay', 'platform', 'progress', 'testType'];
         const candidates = articles.map(article => ({ article, event: weeklyEvent(article) })).filter(row => row.event);
         // Group reports with stated markets or dates first, so an unspecified market only joins a unique match.
         candidates.sort((a, b) => details.filter(field => b.event[field]).length - details.filter(field => a.event[field]).length
             || a.article.date.localeCompare(b.article.date));
         for (const { article, event } of candidates) {
+            const rowEvent = { ...event };
             const headline = subjectKey(weeklyTitle(article));
             const subject = event.subject ? subjectKey(event.subject) : headline;
             const key = [event.section, event.stage, subject].join('|');
@@ -390,6 +444,15 @@
             const candidates = groups.filter(item => Math.max(time, item.lastDate) - Math.min(time, item.firstDate) <= 6 * 86_400_000
                 && details.every(field => !event[field] || !item.event[field] || event[field] === item.event[field]));
             const exact = candidates.filter(item => details.every(field => (event[field] || '') === (item.event[field] || '')));
+            for (const existing of groups) {
+                if (Math.max(time, existing.lastDate) - Math.min(time, existing.firstDate) > 6 * 86400000) continue;
+                if (existing.event.scheduledDay && event.scheduledDay && existing.event.scheduledDay !== event.scheduledDay
+                    && ['market','platform'].every(field => existing.event[field] === event[field])) {
+                    existing.event.reason = '來源日期不一致，待查';
+                    // Avoid modifying the cached event when a filter changes.
+                    rowEvent.reason = existing.event.reason;
+                }
+            }
             const group = exact[0] || (candidates.length === 1 ? candidates[0] : null);
             if (group && !group.reports.some(report => report.url === article.url)) {
                 group.reports.push(article);
@@ -399,7 +462,7 @@
                 group.event.priority = Math.max(group.event.priority, event.priority);
                 for (const field of details) group.event[field] ||= event[field];
             } else if (!group) {
-                groups.push({ main: article, firstDate: time, lastDate: time, reports: [article], event: { ...event } });
+                groups.push({ main: article, firstDate: time, lastDate: time, reports: [article], event: rowEvent });
                 bySubject.set(key, groups);
             }
         }
@@ -423,7 +486,36 @@
         });
     }
     eventLabels.serviceAnnounce = '新服務公開';
-    const model = { version, products, companies, stages, rules, parentRules, allRuleIds, topics, eventLabels, classify, matches, ids, isIndex, isAmbiguous, isRoutine, groupArticles, weeklyEvents, weeklyEvent };
+    // Count an approval once per licence, including records repeated in separate batches.
+    function auditApprovals(batches, kind, month, officialTotal) {
+        const selected = batches.filter(batch => batch.kind === kind && batch.date?.slice(0, 7) === month);
+        if (!selected.length) return { status: '待查', total: null, canCopy: false };
+        const records = new Map();
+        const issues = [];
+        for (const batch of selected) {
+            if (!batch.url || !batch.batch || !Array.isArray(batch.rows)) issues.push(batch);
+            for (const row of batch.rows || []) {
+                if (!row.id) { issues.push(row); continue; }
+                const previous = records.get(row.id);
+                if (previous && previous.name !== row.name) issues.push(row);
+                const platforms = [...new Set([...(previous?.platforms || []), ...(row.platforms || [])])];
+                records.set(row.id, { ...row, platforms });
+            }
+        }
+        const counts = { 手遊: 0, 端遊: 0, 主機: 0, 跨平台: 0, 其他: 0 };
+        for (const row of records.values()) {
+            const key = row.platforms.length > 1 ? '跨平台' : row.platforms[0];
+            if (!Object.hasOwn(counts, key) || key === '其他') issues.push(row);
+            counts[Object.hasOwn(counts, key) ? key : '其他']++;
+        }
+        const subtotal = Object.values(counts).reduce((a, b) => a + b, 0);
+        const difference = Number.isInteger(officialTotal) ? subtotal - officialTotal : null;
+        const canCopy = subtotal === records.size && difference === 0 && !issues.length;
+        return { status: canCopy ? '已核對' : '待查', total: records.size, counts, difference, issues,
+            records: [...records.values()], sources: selected, canCopy };
+    }
+
+    const model = { auditApprovals, isKnownGame: title => Boolean(namedSubject(title || "")), version, products, companies, stages, rules, parentRules, allRuleIds, topics, eventLabels, classify, matches, ids, isIndex, isAmbiguous, isRoutine, groupArticles, weeklyEvents, weeklyEvent };
     root.GamingMonitoring = model;
     if (typeof module !== 'undefined') module.exports = model;
 })(typeof globalThis !== 'undefined' ? globalThis : window);
