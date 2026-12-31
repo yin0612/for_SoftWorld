@@ -515,7 +515,7 @@
             records: [...records.values()], sources: selected, canCopy };
     }
 
-    const model = { auditApprovals, isKnownGame: title => Boolean(namedSubject(title || "")), version, products, companies, stages, rules, parentRules, allRuleIds, topics, eventLabels, classify, matches, ids, isIndex, isAmbiguous, isRoutine, groupArticles, weeklyEvents, weeklyEvent };
+    const model = { marketKey, auditApprovals, isKnownGame: title => Boolean(namedSubject(title || "")), version, products, companies, stages, rules, parentRules, allRuleIds, topics, eventLabels, classify, matches, ids, isIndex, isAmbiguous, isRoutine, groupArticles, weeklyEvents, weeklyEvent };
     root.GamingMonitoring = model;
     if (typeof module !== 'undefined') module.exports = model;
 })(typeof globalThis !== 'undefined' ? globalThis : window);

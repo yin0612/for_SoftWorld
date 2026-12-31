@@ -376,7 +376,7 @@
                 <h2 class="section-title">遊戲產業<span class="text-gradient">真實新聞監測</span></h2>
                 <details class="section-context-details">
                     <summary class="section-context-toggle">資料範圍與監測口徑</summary>
-                    <div class="section-context-content"><strong>收錄範圍：</strong>追蹤台灣 20 家公司、海外同業、重點遊戲、支付合作、平台政策和遊戲版號。選擇「全部公司」可查看各類消息，選取個別公司則顯示與該公司相關的消息。可搜尋近 14 天已收錄的資料。<strong>平台政策：</strong>追蹤 Steam、Apple iOS（App Store）、Google Play、ONE store、JustPlay、FunOne、PlayStation 的抽成、付款、退款、上架審核等規範。<strong>版號查核：</strong><a href="https://www.nppa.gov.cn/bsfw/jggs/yxspjg/gcwlyxspxx/" target="_blank" rel="noopener noreferrer">國產官方公告</a>、<a href="https://www.nppa.gov.cn/bsfw/jggs/yxspjg/jkwlyxspxx/" target="_blank" rel="noopener noreferrer">進口官方公告</a>、<a href="https://www.nppa.gov.cn/bsfw/jggs/yxspjg/yxspbgxx/" target="_blank" rel="noopener noreferrer">審批變更</a>。<strong>來源標示：</strong>巴哈姆特 GNN、4Gamers、遊戲基地等來源使用官方 RSS，另用 Google News RSS 補收符合規則的報導。兩種來源會分別標示。每則文章均保留命中詞、資料類型與原文連結供追溯。</div>
+                    <div class="section-context-content"><strong>收錄範圍：</strong>追蹤台灣 20 家公司、海外同業、重點遊戲、支付合作、平台政策和遊戲版號。選擇「全部公司」可查看各類消息，選取個別公司則顯示與該公司相關的消息。可搜尋近 30 天已收錄的資料，作品命中僅代表追蹤線索，代理關係以原文為準。<strong>平台政策：</strong>追蹤 Steam、Apple iOS（App Store）、Google Play、ONE store、JustPlay、FunOne、PlayStation 的抽成、付款、退款、上架審核等規範。<strong>版號查核：</strong><a href="https://www.nppa.gov.cn/bsfw/jggs/yxspjg/gcwlyxspxx/" target="_blank" rel="noopener noreferrer">國產官方公告</a>、<a href="https://www.nppa.gov.cn/bsfw/jggs/yxspjg/jkwlyxspxx/" target="_blank" rel="noopener noreferrer">進口官方公告</a>、<a href="https://www.nppa.gov.cn/bsfw/jggs/yxspjg/yxspbgxx/" target="_blank" rel="noopener noreferrer">審批變更</a>。<strong>來源標示：</strong>巴哈姆特 GNN、4Gamers、遊戲基地等來源使用官方 RSS，另用 Google News RSS 補收符合規則的報導。另查核韓國科技媒體原文，並分別標明來源。每則文章均保留命中詞、資料類型與原文連結供追溯。</div>
                 </details>
             </header>
 
@@ -409,9 +409,10 @@
                             throw new Error('Invalid report Friday');
                         }
                         const name = 'Sensor_Tower_Weekly_' + date + '.docx';
-                        const check = await fetch('./' + name, { method: 'HEAD', cache: 'no-store' });
-                        if (!check.ok || check.headers.get('content-length') === '0' ||
-                            /text\/html/i.test(check.headers.get('content-type'))) throw new Error('Report unavailable');
+                        const check = await fetch('./' + name, { cache: 'no-store' });
+                        if (!check.ok) throw new Error('Report unavailable');
+                        const bytes = new Uint8Array(await check.arrayBuffer());
+                        if (!await GamingReview.reportMatches(bytes, iso)) throw new Error('Report date mismatch');
                         const link = document.createElement('a');
                         link.className = 'btn btn-primary btn-sm';
                         link.href = './' + name;
@@ -422,23 +423,13 @@
                         status.textContent = '資料日期 ' + displayed;
                     }
 
-                    // 索引缺漏或當期尚未部署時，從已公開的 Word 週報找最近一期。
+                    // Only fall back to previously indexed editions. A new filename alone is insufficient.
                     async function findLatest(skip) {
-                        const response = await fetch('https://api.github.com/repos/yin0612/for_SoftWorld/contents/?ref=main', { cache: 'no-cache' });
-                        if (!response.ok) throw new Error('Cannot list reports');
-                        const entries = await response.json();
-                        const dates = [];
-                        for (const { name, type, size } of entries) {
-                            if (type !== 'file' || size <= 0) continue;
-                            const match = /^Sensor_Tower_Weekly_(20[0-9]{6})\.docx$/.exec(name);
-                            if (match && match[1] !== skip) dates.push(match[1]);
+                        for (const date of ['20261218','20261211']) {
+                            if (date === skip) continue;
+                            try { await showReport(date); return; } catch { /* check earlier edition */ }
                         }
-                        for (const date of dates.sort().reverse()) {
-                            try { await showReport(date); return; } catch { /* 繼續檢查較早期別 */ }
-                        }
-                        if (skip || dates.length || displayed) throw new Error('No accessible report');
-                        status.textContent = '尚無已公開的週報';
-                        files.textContent = 'Word 週報公開後即可下載。';
+                        throw new Error('No verified report');
                     }
 
                     async function refreshReport(event) {
@@ -453,8 +444,11 @@
                                 if (!response.ok) throw new Error('Index unavailable');
                                 date = (await response.json()).date;
                                 await showReport(date);
+                                const next = GamingReview.shift(displayed.replaceAll('/', '-'), 7);
+                                if (next <= monitoringDateRange().to) status.textContent += '（' + next.slice(5).replace('-', '/') + ' 起待同步，尚無較新的已核准索引）';
                             } catch {
                                 await findLatest(date);
+                                status.textContent += '（索引或正式檔驗證失敗，暫用歷史期別）';
                             }
                         } catch {
                             if (!displayed) files.textContent = '請稍後重新展開查詢。';
@@ -468,10 +462,14 @@
                     document.addEventListener('visibilitychange', refreshReport);
                     window.addEventListener('online', refreshReport);
                     setInterval(refreshReport, 300000);
-                    refreshReport();
+                    document.addEventListener('DOMContentLoaded', refreshReport);
                 })();
             </script>
 
+            <details class="fintech-glossary" id="gamingAudit">
+                <summary class="fintech-glossary-toggle">資料狀態與逐家公司查核</summary>
+                <div id="gamingAuditBody" class="fintech-glossary-content" style="overflow-wrap:anywhere"></div>
+            </details>
             <details class="fintech-glossary" id="gamingStockWatch" hidden>
                 <summary class="fintech-glossary-toggle">海外同業股價重點</summary>
                 <ul class="fintech-glossary-content gaming-stock-quotes" id="gamingStockQuotes"></ul>
@@ -497,10 +495,10 @@
                     <div class="fintech-mode-buttons gaming-mode-buttons" id="gamingModeButtons" role="group" aria-label="遊戲產業監測分類">
                         <button class="fintech-mode-button gaming-mode-button" type="button" data-gaming-mode="new" aria-pressed="false" style="min-width: 7em; font-size: 1rem; font-weight: 700">市場新遊</button>
                         <button class="fintech-mode-button gaming-mode-button" type="button" data-gaming-mode="industry" aria-pressed="false" style="min-width: 7em; font-size: 1rem; font-weight: 700">遊戲產業</button>
+                        <button class="fintech-mode-button gaming-mode-button" type="button" data-gaming-mode="review" aria-pressed="false">待查證</button>
                     </div>
                     <div class="fintech-filter-controls gaming-filter-controls">
-                        <label class="sr-only" for="gamingSourceFilter">依來源篩選</label>
-                        <select class="filter-select fintech-source-select" id="gamingSourceFilter">
+                        <select class="filter-select fintech-source-select" id="gamingSourceFilter" aria-label="依來源篩選">
                             <option value="">全部真實新聞來源</option>
                         </select>
                         <button class="btn btn-ghost btn-sm fintech-clear-button" id="gamingClearFilters" type="button">清除篩選</button>
@@ -851,8 +849,9 @@
     <script src="js/compare.js?v=20261211_05"></script>
     <script src="js/refresh.js?v=20261211_05"></script>
     <script src="js/monitoring.js?v=20261211_05"></script>
-    <script src="js/gaming.js?v=20261231_01"></script>
-    <script src="js/gaming-companies.js?v=20261231_01"></script>
-    <script src="js/app.js?v=20261231_02"></script>
+    <script src="js/gaming.js?v=20261231_03"></script>
+    <script src="js/gaming-companies.js?v=20261231_03"></script>
+    <script src="js/gaming-review.js?v=20261231_03"></script>
+    <script src="js/app.js?v=20261231_03"></script>
 </body>
 </html>
