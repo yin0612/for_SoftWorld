@@ -13,7 +13,7 @@
             ['3293', '鈊象', ['鈊象電子', 'International Games System']],
             ['3546', '宇峻', ['宇峻奧汀', 'UserJoy']],
             ['3687', '歐買尬', ['茂為歐買尬', 'OMG Digital']],
-            ['4946', '辣椒', ['紅心辣椒', 'Cayenne Entertainment']],
+            ['4946', '辣椒', ['紅心辣椒', 'Cayenne Entertainment', 'Cayenne', '红心辣椒']],
             ['4994', '傳奇', ['傳奇網路', 'X-Legend']],
             ['6482', '弘煜科', ['弘煜科技', 'Fun Yours']],
             ['6542', '隆中', ['隆中網絡', 'Longcheng Network']],
@@ -26,7 +26,7 @@
             ['6428', '淘米', ['台灣淘米', '臺灣淘米', 'Taiwan Taomee']]
         ]],
         ['美國', [
-            ['GRVY', 'Gravity', ['Gravity Co.']],
+            ['GRVY', 'Gravity', ['Gravity Co.', '格雷維蒂', '格雷维蒂', '그라비티', 'グラビティ']],
             ['NTES', '網易', ['网易', 'NetEase']],
             ['TCEHY', '騰訊', ['腾讯', 'Tencent']],
             ['BILI', '嗶哩嗶哩', ['哔哩哔哩', 'Bilibili', 'B站']]
@@ -78,7 +78,7 @@
     const aliasEntries = new Map();
     for (const [market, rows] of marketRows) {
         for (const [ticker, name, aliases = []] of rows) {
-            if (!byName.has(name)) byName.set(name, { name, market, tickers: [] });
+            if (!byName.has(name)) byName.set(name, { name, market, aliases: [...aliases], tickers: [] });
             const company = byName.get(name);
             company.tickers.push(ticker);
             byTicker.set(ticker.toLowerCase(), name);
@@ -126,7 +126,7 @@
                 const { name, contextual } = aliasEntries.get(match[0]);
                 const context = text.slice(Math.max(0, match.index - 12), match.index + match[0].length + 12);
                 const gravityAction = name === 'Gravity' && /^\s*(?:授[權权]|申請商標|申请商标|公開|公开|推出|[發发][布佈行]|開發|开发)/.test(text.slice(match.index + match[0].length));
-                if (!contextual || corporateContext.test(context) || gravityAction) result.add(name);
+                if (!contextual || corporateContext.test(context) || gravityAction || (name === '辣椒' && /辣椒\s*遊戲/i.test(context))) result.add(name);
             }
             for (const [, prefix, parentheses] of text.matchAll(tickerPattern)) {
                 const name = byTicker.get(prefix || parentheses);
