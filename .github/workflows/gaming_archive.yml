@@ -1,0 +1,28 @@
+name: 遊戲產業逐家查核與 30 天保存
+on:
+  schedule:
+    - cron: '43 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: monitoring-aggregation
+  cancel-in-progress: false
+jobs:
+  gaming:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --test tests/gaming-review.test.mjs
+      - run: node scripts/gaming-archive.mjs
+      - uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: 'auto: 更新遊戲產業查核及歷史快照 [skip ci]'
+          file_pattern: 'data/gaming-archive.json'
+          branch: main
