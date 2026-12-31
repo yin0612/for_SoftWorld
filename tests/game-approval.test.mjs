@@ -39,3 +39,19 @@ test('approval-only articles appear in gaming and the dedicated filter, without 
     assert.deepEqual(Array.from(context.getGamingCategoryLabels(article)), ['中國遊戲版號與審批']);
     assert.equal(vm.runInContext("GAMING_MODE_RULE_IDS.approval.has('industry-cn-game-approval')", context), true);
 });
+
+test('monthly approval totals distinguish missing, zero, duplicate and conflicting records', async () => {
+    const { auditApprovals } = (await import('../js/gaming.js')).default;
+    const batch = { kind:'國產', date:'2026-01-15', batch:'A', url:'https://example.org/a',
+        rows:[{ id:'1', name:'測試甲', platforms:['手遊'] }] };
+    const batches = [batch, { ...batch, batch:'B', rows:[{...batch.rows[0], platforms:['端遊']}] }];
+    const audit = (kind, total) => auditApprovals(batches, kind, '2026-01', total);
+    assert.equal(audit('進口', 0).total, null);
+    batches.push({...batch, kind:'進口', rows:[]});
+    assert.equal(audit('進口', 0).canCopy, true);
+    assert.equal(audit('國產', 1).counts.跨平台, 1);
+    assert.equal(audit('國產', 1).canCopy, true);
+    assert.equal(audit('國產', 3).difference, -2);
+    assert.equal(audit('國產', 3).canCopy, false);
+    assert.equal(audit('國產', null).canCopy, false);
+});
