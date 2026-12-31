@@ -73,6 +73,7 @@ test('the gaming page limits display to watchlist companies, platform policies a
         { title: '騰訊公告董事會決議', ruleIds: ['industry-new-business'] },
         { title: '股東會日期出爐', excerpt: '智冠公告股東會將於下月召開。', sourceKind: 'official_rss' },
         { title: 'Google與Apple因App內第三方支付限制遭韓國裁罰', ruleIds: ['industry-game-store-policy'] },
+        { title: 'PlayStation Store 更新開發者條款', ruleIds: ['industry-game-store-policy'] },
         { title: 'Steam 調整退款政策', mode: 'platform' },
         { title: 'Steam 加强游戏上架审核，开发者必须填写最低系统配置', mode: 'platform' },
         { title: 'iOS 開放第三方應用商店', mode: 'platform' },
@@ -90,7 +91,6 @@ test('the gaming page limits display to watchlist companies, platform policies a
     for (const article of [
         { title: '《陌生星球》正式上市', ruleIds: ['industry-game-release'], source: '騰訊網' },
         { title: 'Steam 週末遊戲特價', ruleIds: ['industry-game-platform'] },
-        { title: 'PlayStation Store 更新開發者條款', ruleIds: ['industry-game-store-policy'] },
         { title: 'Amazon App Store 調整退款政策', ruleIds: ['industry-game-store-policy'] },
         { title: 'JustPlay 推出週末遊戲獎勵' },
         { title: 'FunOne 發布公告', excerpt: '即日起調整開發者分潤與費率。', sourceKind: 'google_news_rss' },
@@ -181,4 +181,76 @@ test('one event groups differently worded reports and prefers the official sourc
     assert.deepEqual(local.relatedReports.map(report => report.url), ['https://example.test/wire']);
     assert.equal(local.date, '2026-12-05');
     assert.deepEqual(gaming.weeklyEvents(rows.slice(0, 3)).map(row => row.event.stage), ['launch', 'preorder']);
+});
+
+const publicReports = [
+    {
+        "title": "MMORPG《ODIN Q: VALKYRIE’S CALL》於台灣、韓國及日本同步開放搶先預約",
+        "url": "https://news.gamebase.com.tw/news/detail/99442361",
+        "date": "2026-12-29",
+        "source": "遊戲基地",
+        "sourceKind": "official_rss"
+    },
+    {
+        "title": "Kakao Games 全新 MMORPG《奧丁 Q：女武神的呼喚》於台灣、韓國及日本同步開放搶先預約",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=317627",
+        "date": "2026-12-29",
+        "source": "巴哈姆特 GNN",
+        "sourceKind": "official_rss"
+    },
+    {
+        "title": "任天堂 Switch 2《漫威争锋》主题配件曝光，网易仍未公布 NS2 版游戏发售日期",
+        "url": "https://www.ithome.com/1/047/979.htm",
+        "date": "2026-12-26",
+        "source": "IT之家",
+        "sourceKind": "official_rss"
+    },
+    {
+        "title": "NEXON「跑跑卡丁車」1/14展開CBT，首度開放「16人淘汰制道具賽」",
+        "url": "https://news.gamebase.com.tw/news/detail/99442281",
+        "date": "2026-12-17",
+        "source": "遊戲基地",
+        "sourceKind": "official_rss"
+    },
+    {
+        "title": "重新出發的經典遊戲《跑跑卡丁車》明年 1 月展開封測 將首度開放「16 人淘汰制道具賽」",
+        "url": "https://gnn.gamer.com.tw/detail.php?sn=316969",
+        "date": "2026-12-17",
+        "source": "巴哈姆特 GNN",
+        "sourceKind": "official_rss"
+    }
+];
+test('weekly selection groups bilingual reports, separates the test date and excludes accessories', () => {
+    const events = gaming.weeklyEvents(publicReports);
+    assert.equal(events.length, 2);
+    for (const row of events) {
+        assert.equal(row.relatedReports.length, 1);
+        assert.equal(row.event.section, 'release');
+    }
+    assert.equal(events.find(row => row.event.stage === 'test').event.scheduledDay, '2027-01-14');
+    assert.equal(events.find(row => row.event.stage === 'preorder').event.market, '台灣、日本、韓國');
+    assert.equal(gaming.weeklyEvent(publicReports[2]), null);
+    assert.equal(gaming.weeklyEvent({title:'遊戲《星星》尚未公布上市日期'}), null);
+});
+test('commercial changes and distinct game milestones', () => {
+    for (const title of ['GASH 與 ONE Store 點數合作','會員登入改至 FunOne','PlayStation 更新開發者條款','遊戲《星星》結束營運'])
+        assert.equal(gaming.weeklyEvent({title})?.section, 'industry', title);
+    for (const title of ['GASH 點數促銷','Steam 遊戲折扣','Nexon 遊戲《星星》正式上市'])
+        assert.equal(gaming.weeklyEvent({title}), null, title);
+    const rows = ['樂意傳播取得《FreeStyle 2 Classic》台港澳代理權','《FreeStyle 2 Classic》台港澳正式上市',
+        '遊戲《奧丁：神叛》台灣正式上市','遊戲《ODIN Q》台灣正式上市',
+        '遊戲《三國群英傳：武魂》台灣正式上市','遊戲《三國群英傳：格鬥版》台灣正式上市'];
+    assert.equal(gaming.weeklyEvents(rows.map((title,i)=>({title,date:'2026-12-21',url:String(i)}))).length,5);
+});
+
+test('uncertain dates, rejection and Taipei week boundaries', () => {
+    const context = vm.createContext({document:{addEventListener(){}},window:{},console});
+    vm.runInContext(fs.readFileSync(new URL('../js/app.js',import.meta.url),'utf8'),context);
+    assert.equal(context.gamingReportDate('2027-01-01'),'01/01(五)');
+    assert.equal(context.gamingPeriod('2027-01-01','week').from,'2026-12-28');
+    assert.equal(context.gamingPeriod('2027-01-03','last').to,'2026-12-27');
+    assert.equal(gaming.weeklyEvent({title:'遊戲《星星》關服提案被營運拒絕'}),null);
+    const rows = ['1/14','1/16'].map(day=>({title:'《跑跑卡丁車》'+day+'展開封測',date:'2026-12-17',url:day}));
+    assert.ok(gaming.weeklyEvents(rows).every(row=>row.event.reason));
+    assert.ok(!gaming.weeklyEvents(rows.slice(0,1))[0].event.reason);
 });

@@ -19,6 +19,10 @@
             ['6542', '隆中', ['隆中網絡', 'Longcheng Network']],
             ['7584', '樂意傳播', ['樂意傳播股份有限公司', 'HappyTuk', 'Happy Tuk', 'FreeStyle 2 Classic', 'FreeStyle2 Classic']],
             ['6908', '宏碁遊戲', ['宏碁遊戲-創', 'Acer Gaming']],
+            ['3629', '地心引力', ['地心引力股份有限公司']],
+            ['5310', '天剛資訊'],
+            ['8450', '霹靂', ['霹靂國際多媒體']],
+            ['8477', '創業家', ['創業家兄弟']],
             ['6428', '淘米', ['台灣淘米', '臺灣淘米', 'Taiwan Taomee']]
         ]],
         ['美國', [
@@ -33,6 +37,8 @@
             ['9999', '網易']
         ]],
         ['韓國', [
+            ['035720', 'KAKAO', ['Kakao Corp', '카카오']],
+            ['095660', 'Neowiz', ['네오위즈']],
             ['036570', 'NC Soft', ['NCSOFT', 'NCSoft Corp', 'NC Corp', '엔씨소프트']],
             ['042420', 'Neowiz Holdings', ['Neowiz Holdings Corp', '네오위즈홀딩스']],
             ['293490', 'KAKAO Games', ['KakaoGames', '카카오게임즈']]
@@ -101,6 +107,10 @@
     const focusCompanies = focus.filter(({ name }) => byName.has(name))
         .map(({ name, region }) => ({ ...byName.get(name), region }));
     const taiwanCompanies = [...byName.values()].filter(company => company.market === '台灣');
+    focusCompanies.push({ ...byName.get('Neowiz'), region: '韓國' });
+    const priority = new Set(['橘子', '昱泉', '華義', '鈊象', '宇峻', '辣椒']);
+    taiwanCompanies.sort((a, b) => Number(priority.has(b.name)) - Number(priority.has(a.name)));
+    const supplemental = new Set(['地心引力', '天剛資訊', '霹靂', '創業家']);
     const groups = [['海外股價重點', focusCompanies], ['台灣', taiwanCompanies]];
 
     const cachedMatches = new WeakMap();
@@ -123,11 +133,19 @@
                 if (name) result.add(name);
             }
         }
+        const context = normalize([article.title, lead].join(' '));
+        for (const name of result) {
+            if (!supplemental.has(name)) continue;
+            const business = /遊戲|游戏|手遊|電玩|IP\s*授權|通路合作|代理權|研發新作/i.test(context);
+            const entity = context.replace(/《[^》]*》/g, '').includes(name)
+                || byName.get(name).tickers.some(code => context.includes(code));
+            if (!business || !entity) result.delete(name);
+        }
         cachedMatches.set(article, result);
         return result;
     }
 
-    const model = { groups, focus, mentionedCompanies };
+    const model = { groups, priority, focus, mentionedCompanies };
     root.GamingCompanies = model;
     if (typeof module !== 'undefined') module.exports = model;
 })(typeof globalThis !== 'undefined' ? globalThis : window);

@@ -376,7 +376,7 @@
                 <h2 class="section-title">遊戲產業<span class="text-gradient">真實新聞監測</span></h2>
                 <details class="section-context-details">
                     <summary class="section-context-toggle">資料範圍與監測口徑</summary>
-                    <div class="section-context-content"><strong>收錄範圍：</strong>追蹤《股價.pdf》名單中從事遊戲發行或代理的台灣公司與海外股價重點同業，並收錄遊戲平台政策和遊戲版號。選擇「全部公司」可查看這三類消息，選取個別公司則顯示與該公司相關的消息。「查看全部新聞」可搜尋近 14 天已收錄的資料。<strong>平台政策：</strong>追蹤 Steam、Apple iOS（App Store）、Google Play、ONE store、JustPlay、FunOne 的抽成、付款、退款、上架審核等規範。<strong>版號查核：</strong><a href="https://www.nppa.gov.cn/bsfw/jggs/yxspjg/gcwlyxspxx/" target="_blank" rel="noopener noreferrer">國產官方公告</a>、<a href="https://www.nppa.gov.cn/bsfw/jggs/yxspjg/jkwlyxspxx/" target="_blank" rel="noopener noreferrer">進口官方公告</a>、<a href="https://www.nppa.gov.cn/bsfw/jggs/yxspjg/yxspbgxx/" target="_blank" rel="noopener noreferrer">審批變更</a>。<strong>來源標示：</strong>巴哈姆特 GNN、4Gamers、遊戲基地等來源使用官方 RSS，另用 Google News RSS 補收符合規則的報導。兩種來源會分別標示。每則文章均保留命中詞、資料類型與原文連結供追溯。</div>
+                    <div class="section-context-content"><strong>收錄範圍：</strong>追蹤台灣 20 家公司、海外同業、重點遊戲、支付合作、平台政策和遊戲版號。選擇「全部公司」可查看各類消息，選取個別公司則顯示與該公司相關的消息。「查看全部新聞」可搜尋近 14 天已收錄的資料。<strong>平台政策：</strong>追蹤 Steam、Apple iOS（App Store）、Google Play、ONE store、JustPlay、FunOne、PlayStation 的抽成、付款、退款、上架審核等規範。<strong>版號查核：</strong><a href="https://www.nppa.gov.cn/bsfw/jggs/yxspjg/gcwlyxspxx/" target="_blank" rel="noopener noreferrer">國產官方公告</a>、<a href="https://www.nppa.gov.cn/bsfw/jggs/yxspjg/jkwlyxspxx/" target="_blank" rel="noopener noreferrer">進口官方公告</a>、<a href="https://www.nppa.gov.cn/bsfw/jggs/yxspjg/yxspbgxx/" target="_blank" rel="noopener noreferrer">審批變更</a>。<strong>來源標示：</strong>巴哈姆特 GNN、4Gamers、遊戲基地等來源使用官方 RSS，另用 Google News RSS 補收符合規則的報導。兩種來源會分別標示。每則文章均保留命中詞、資料類型與原文連結供追溯。</div>
                 </details>
             </header>
 
@@ -478,20 +478,25 @@
             </details>
 
             <div class="fintech-toolbar">
-                <div class="fintech-mode-buttons gaming-mode-buttons" id="gamingWeeklyCategories" hidden role="group" aria-label="本期選題分類">
-                    <button class="fintech-mode-button gaming-mode-button active" type="button" data-gaming-category="release" aria-controls="gamingReleaseSection" aria-pressed="true">市場新遊</button>
-                    <button class="fintech-mode-button gaming-mode-button" type="button" data-gaming-category="industry" aria-controls="gamingIndustrySection" aria-pressed="false">遊戲產業</button>
+                <div class="fintech-mode-buttons gaming-mode-buttons" role="group" aria-label="日期捷徑">
+                    <button class="fintech-mode-button gaming-mode-button" type="button" data-period="week">本週一至今</button>
+                    <button class="fintech-mode-button gaming-mode-button" type="button" data-period="last">上週一至週日</button>
+                    <button class="fintech-mode-button gaming-mode-button" type="button" data-period="recent">近 7 天</button>
+                    <small id="gamingRange" aria-live="polite"></small>
                 </div>
                 <div class="fintech-filter-controls gaming-search">
                     <label>起始日期 <input class="filter-input" id="gamingDateFrom" type="date"></label>
                     <label>結束日期 <input class="filter-input" id="gamingDateTo" type="date"></label>
                     <label>公司 <select class="filter-select" id="gamingCompanyFilter"><option value="">全部公司</option></select></label>
                     <label>搜尋新聞 <input class="filter-input fintech-keyword-input" id="gamingKeywordFilter" type="search" placeholder="標題、摘要、來源或命中詞"></label>
-                    <button class="btn btn-secondary btn-sm" type="button" id="gamingViewToggle" aria-controls="gamingAllNews" aria-expanded="true">查看本期選題</button>
+                    <button class="btn btn-secondary btn-sm" type="button" id="gamingViewToggle" aria-controls="gamingAllNews" aria-expanded="false">查看全部新聞</button>
                 </div>
             </div>
 
-            <div id="gamingWeekly" hidden>
+            <div id="gamingWeekly">
+                <h2 class="gaming-list-heading">本期選題 <span id="gamingCount" aria-live="polite"></span></h2>
+                <p>勾選後可在清單下方編修週報。請核對原文與數字，編修只保留在本頁。</p>
+                <button class="btn btn-secondary btn-sm" type="button" id="gamingJump">前往週報預覽</button>
                 <section class="gaming-weekly-section" id="gamingReleaseSection" data-gaming-section="release" aria-labelledby="gamingReleaseTitle">
                     <h3 class="gaming-list-heading" id="gamingReleaseTitle">市場新遊動態 <span aria-live="polite"></span></h3>
                     <ul class="fintech-news-grid gaming-news-list" id="gamingReleaseList" role="list"></ul>
@@ -500,7 +505,7 @@
                         <button class="btn btn-secondary gaming-more-events" type="button" aria-controls="gamingReleaseList" aria-expanded="false" hidden>展開更多</button>
                     </div>
                 </section>
-                <section class="gaming-weekly-section" id="gamingIndustrySection" data-gaming-section="industry" aria-labelledby="gamingIndustryTitle" hidden>
+                <section class="gaming-weekly-section" id="gamingIndustrySection" data-gaming-section="industry" aria-labelledby="gamingIndustryTitle">
                     <h3 class="gaming-list-heading" id="gamingIndustryTitle">遊戲產業動態 <span aria-live="polite"></span></h3>
                     <ul class="fintech-news-grid gaming-news-list" id="gamingIndustryList" role="list"></ul>
                     <p class="fintech-empty-state gaming-empty" hidden>本期暫無符合選題的新聞</p>
@@ -508,9 +513,25 @@
                         <button class="btn btn-secondary gaming-more-events" type="button" aria-controls="gamingIndustryList" aria-expanded="false" hidden>展開更多</button>
                     </div>
                 </section>
+                <section class="gaming-weekly-section" data-gaming-section="reserve" hidden>
+                    <h3 class="gaming-list-heading">備選 <span aria-live="polite"></span></h3>
+                    <ul class="fintech-news-grid gaming-news-list"></ul>
+                    <p class="gaming-empty" hidden></p>
+                    <div class="fintech-load-more"><button class="btn btn-secondary gaming-more-events" type="button" hidden>展開更多</button></div>
+                </section>
+                <section aria-labelledby="gamingPreviewTitle">
+                    <h3 class="gaming-list-heading" id="gamingPreviewTitle" tabindex="-1">週報預覽</h3>
+                    <div id="gamingEditors"></div>
+                    <div class="fintech-mode-buttons">
+                        <button class="btn btn-secondary btn-sm" type="button" data-copy-gaming="plain" disabled>複製純文字</button>
+                        <button class="btn btn-secondary btn-sm" type="button" data-copy-gaming="sources" disabled>複製附來源</button>
+                        <span id="gamingCopyStatus" role="status"></span>
+                    </div>
+                    <textarea id="gamingFallback" rows="8" readonly hidden aria-label="手動複製週報" style="width:100%"></textarea>
+                </section>
             </div>
 
-            <div id="gamingAllNews">
+            <div id="gamingAllNews" hidden>
                 <div class="fintech-toolbar gaming-toolbar">
                     <div class="fintech-mode-buttons gaming-mode-buttons" id="gamingModeButtons" role="group" aria-label="遊戲產業監測分類">
                         <button class="fintech-mode-button gaming-mode-button" type="button" data-gaming-mode="new" aria-pressed="false" style="min-width: 7em; font-size: 1rem; font-weight: 700">市場新遊</button>
@@ -869,8 +890,8 @@
     <script src="js/compare.js?v=20261211_05"></script>
     <script src="js/refresh.js?v=20261211_05"></script>
     <script src="js/monitoring.js?v=20261211_05"></script>
-    <script src="js/gaming.js?v=c3b8b65"></script>
-    <script src="js/gaming-companies.js?v=20261211_04"></script>
-    <script src="js/app.js?v=20261217_01"></script>
+    <script src="js/gaming.js?v=20261231_01"></script>
+    <script src="js/gaming-companies.js?v=20261231_01"></script>
+    <script src="js/app.js?v=20261231_01"></script>
 </body>
 </html>

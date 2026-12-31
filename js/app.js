@@ -857,9 +857,11 @@ const FINTECH_FOLDER_IDS = new Set(['folder_2', 'folder_5', 'folder_6']);
 const SOFTWORLD_FINTECH_RULE_IDS = new Set(['softworld-fintech-services']);
 const TAIWAN_PAYMENT_PEER_RULE_IDS = new Set(['taiwan-payment-peer-oen']);
 let gamingMode = 'all';
-let gamingShowAll = true;
-let gamingCategory = 'release';
-const gamingDateFilters = { weekly: {}, all: {} };
+let gamingShowAll = false;
+const gamingDateFilters = {};
+const gamingSelected = new Set();
+const gamingDrafts = new Map();
+let gamingVisibleEvents = [];
 const gamingExpandedSections = new Set();
 const GAMING_WEEKLY_LIMIT = 12;
 let gamingPage = 1;
@@ -2072,7 +2074,10 @@ function isGamingMonitoringArticle(news) {
     const model = window.GamingMonitoring;
     if (model?.isIndex(news) || model?.isAmbiguous(news)) return false;
     if (window.GamingCompanies?.mentionedCompanies(news).size) return true;
-    const stage = model?.weeklyEvent(news)?.stage;
+    const event = model?.weeklyEvent(news);
+    if (event && (event.stage === 'payment' || event.stage === 'shutdown' || event.stage === 'market'
+        || (event.section === 'release' && (event.reason || model.isKnownGame(news.title) || /經典|重製|續作|懷舊|跨平台|手遊化/.test(news.title))))) return true;
+    const stage = event?.stage;
     return stage === 'policy' || stage === 'approval' || stage === 'approval-change'
         || (articleHasAnyMonitoringRule(news, GAMING_MODE_RULE_IDS.approval) && !model?.isRoutine(news));
 }
@@ -2081,7 +2086,8 @@ function gamingArticleInMode(news, mode) {
     if (mode === 'new' || mode === 'industry') {
         const model = window.GamingMonitoring;
         const isNew = model.classify(news).topics.includes('new');
-        return mode === 'new' ? isNew : !isNew || model.weeklyEvent(news)?.section === 'industry';
+        const event = model.weeklyEvent(news);
+        return event ? event.section === (mode === 'new' ? 'release' : 'industry') : mode === 'new' ? isNew : !isNew;
     }
     if (mode === 'all' || articleHasAnyMonitoringRule(news, GAMING_MODE_RULE_IDS[mode])) return true;
     if (mode !== 'platform' && mode !== 'approval') return false;
@@ -2176,6 +2182,25 @@ function createGamingArticleCard(news, opened) {
 
     const heading = document.createElement('div');
     heading.className = 'fintech-card-header';
+    if (!gamingShowAll && news.event) {
+        const label = document.createElement('label');
+        const box = document.createElement('input');
+        box.type = 'checkbox';
+        box.checked = gamingSelected.has(news.url);
+        box.setAttribute('aria-label', '加入週報 ' + title);
+        box.addEventListener('change', () => {
+            if (box.checked && selection.reason && !window.confirm(selection.reason + '，已完成查核並確認加入週報？')) {
+                box.checked = false;
+                return;
+            }
+            if (box.checked) gamingSelected.add(news.url);
+            else gamingSelected.delete(news.url);
+            renderGamingPreview();
+        });
+        label.append(box, selection.reason ? ' 確認加入' : ' 加入週報');
+        heading.append(label);
+        if (selection.reason) titleLine.append(gamingTextElement('small', '　備選原因｜' + selection.reason));
+    }
     heading.append(date);
 
     const footer = document.createElement('div');
@@ -2195,6 +2220,21 @@ function createGamingArticleCard(news, opened) {
     const body = document.createElement('div');
     body.className = 'gaming-row-detail-body';
     body.append(gamingTextElement('p', gamingSourceLabel(news)));
+    if (selection) {
+        const checks = {
+            announce: '開發商、發行商、類型、IP 來源、平台及上市計畫',
+            distribution: '代理商、地區、海外上市日、預約量、下載及營運表現',
+            preorder: '預約人數、預計上市日、海外成績。商店預估日請註明「據 App Store 顯示」',
+            launch: '地區、平台、收費模式、雙平台暢銷榜及查詢日期',
+            shutdown: '上市及停運日、營運期間、歷史最高排名、官方說明',
+            recruit: '測試招募期間、資格、市場、平台'
+        };
+        const test = ['test', 'beta'].includes(selection.stage);
+        const fields = test ? '測試起訖日、市場、平台及成果' : checks[selection.stage] || '公告日期、適用對象及原始資料';
+        const facts = [selection.progress, selection.scheduledDay, selection.market].filter(Boolean);
+        if (facts.length) body.append(gamingTextElement('p', facts.join('｜')));
+        body.append(gamingTextElement('p', '待查核｜' + fields));
+    }
     const facts = model.classify(news);
     const eventLabels = facts.events.map(key => model.eventLabels[key]);
     const terms = (news.matchedTerms || []).filter(Boolean);
@@ -2245,9 +2285,9 @@ function renderGamingUpdateStatus(quality) {
 function getGamingDateRange() {
     const { from, to } = getRollingMonitoringDateRange();
     const weeklyStart = new Date(Date.parse(to) - 6 * 86_400_000).toISOString().slice(0, 10);
-    const selected = gamingDateFilters[gamingShowAll ? 'all' : 'weekly'];
+    const selected = gamingDateFilters;
     const clampDate = (value, fallback) => value ? (value < from ? from : value > to ? to : value) : fallback;
-    const dateFrom = clampDate(selected.from, gamingShowAll ? from : weeklyStart);
+    const dateFrom = clampDate(selected.from, weeklyStart);
     const dateTo = clampDate(selected.to, to);
     return { min: from, max: to, from: dateFrom > dateTo ? dateTo : dateFrom, to: dateTo };
 }
@@ -2257,19 +2297,85 @@ function gamingMatchesCompany(article, company) {
     return [article, ...(article.relatedReports || [])].some(report => window.GamingCompanies.mentionedCompanies(report).has(company));
 }
 
-function renderGamingWeekly(articles, keyword, company) {
-    for (const button of document.querySelectorAll('[data-gaming-category]')) {
-        const selected = button.dataset.gamingCategory === gamingCategory;
-        button.classList.toggle('active', selected);
-        button.setAttribute('aria-pressed', String(selected));
+function gamingPeriod(to, period) {
+    const day = new Date(to);
+    const monday = (day.getUTCDay() + 6) % 7;
+    const ago = days => new Date(day.getTime() - days * 86400000).toISOString().slice(0, 10);
+    if (period === 'last') return { from: ago(monday + 7), to: ago(monday + 1) };
+    return { from: ago(period === 'week' ? monday : 6), to };
+}
+
+function gamingReportDate(date) {
+    return date.slice(5).replace('-', '/') + '(' + '日一二三四五六'[new Date(date).getUTCDay()] + ')';
+}
+
+function gamingDraft(row) {
+    const event = row.event;
+    if (event.stage === 'preorder' && event.market) {
+        return '《' + event.subject + '》於' + event.market + (/同步/.test(row.title) ? '同步' : '') + '開放預約。';
     }
-    const matches = window.GamingMonitoring.weeklyEvents(articles).filter(article =>
-        article.event.section === gamingCategory && gamingMatchesCompany(article, company) && (!keyword
+    if (['test', 'beta'].includes(event.stage) && event.scheduledDay && event.scheduledDay > row.date) {
+        return '《' + event.subject + '》預定於 ' + event.scheduledDay + ' 展開' + (event.stage === 'test' ? '封測' : '公測') + '。';
+    }
+    const title = plainFintechText(row.title).replace(/[！!。]+$/, '');
+    return title + (event.verifyFigures ? '（數字待查）' : '') + '。';
+}
+
+function gamingReport(withSources, preview) {
+    const sections = [];
+    const rows = gamingVisibleEvents.filter(row => gamingSelected.has(row.url)).sort((a,b) => a.date.localeCompare(b.date));
+    for (const [key, heading] of [['release', '市場新遊動態'], ['industry', '遊戲產業動態']]) {
+        const group = rows.filter(row => row.event.section === key);
+        if (!group.length) continue;
+        const lines = ['【' + heading + '】'];
+        if (preview) preview.append(gamingTextElement('h4', lines[0]));
+        for (const row of group) {
+            const date = gamingReportDate(row.date);
+            const draft = gamingDrafts.get(row.url) ?? gamingDraft(row);
+            if (preview) {
+                const label = gamingTextElement('label', date);
+                const editor = document.createElement('textarea');
+                editor.rows = 3;
+                editor.style.cssText = 'display:block;width:100%;font:inherit;padding:.6rem;margin:.3rem 0 1rem';
+                editor.value = draft;
+                editor.addEventListener('input', () => {
+                    gamingDrafts.set(row.url, editor.value);
+                    document.getElementById('gamingFallback').hidden = true;
+                    document.getElementById('gamingCopyStatus').textContent = '';
+                });
+                label.append(editor);
+                preview.append(label);
+            }
+            lines.push('- ' + date + ' ' + draft.trim());
+            if (withSources) for (const report of [row, ...row.relatedReports]) {
+                if (safeHttpUrl(report.url) !== '#') lines.push('  ' + (report.source || '來源') + ' ' + report.url);
+            }
+        }
+        sections.push(lines.join('\n'));
+    }
+    return sections.join('\n\n');
+}
+
+function renderGamingPreview() {
+    const preview = document.getElementById('gamingEditors');
+    preview.replaceChildren();
+    gamingReport(false, preview);
+    const count = preview.querySelectorAll('textarea').length;
+    document.getElementById('gamingCount').textContent = '本次篩選已勾選 ' + count + ' 則';
+    document.getElementById('gamingCopyStatus').textContent = count ? '' : '請先勾選事件';
+    document.getElementById('gamingFallback').hidden = true;
+    for (const button of document.querySelectorAll('[data-copy-gaming]')) button.disabled = !count;
+}
+
+function renderGamingWeekly(articles, keyword, company) {
+    gamingVisibleEvents = window.GamingMonitoring.weeklyEvents(articles).filter(article =>
+        gamingMatchesCompany(article, company) && (!keyword
             || [article, ...article.relatedReports].some(report => gamingSearchText(report).includes(keyword))));
+    renderGamingPreview();
     for (const section of document.querySelectorAll('[data-gaming-section]')) {
         const key = section.dataset.gamingSection;
-        section.hidden = key !== gamingCategory;
-        if (section.hidden) continue;
+        const matches = gamingVisibleEvents.filter(row => (row.event.reason ? 'reserve' : row.event.section) === key);
+        section.hidden = key === 'reserve' && !matches.length;
         const expanded = gamingExpandedSections.has(key);
         const ready = monitoringDataMode === 'verified';
         section.querySelector('h3 span').textContent = ready ? matches.length + ' 則' : '';
@@ -2313,7 +2419,13 @@ function renderGamingMonitoring() {
         input.value = value;
     }
     weekly.hidden = gamingShowAll;
-    document.getElementById('gamingWeeklyCategories').hidden = gamingShowAll;
+    document.getElementById('gamingRange').textContent = '可查日期（台北）' + range.min + ' 至 ' + range.max;
+    for (const button of document.querySelectorAll('#gaming [data-period]')) {
+        const period = gamingPeriod(range.max, button.dataset.period);
+        const active = period.from === range.from && period.to === range.to;
+        button.classList.toggle('active', active);
+        button.setAttribute('aria-pressed', String(active));
+    }
     allNews.hidden = !gamingShowAll;
     const toggle = document.getElementById('gamingViewToggle');
     toggle.setAttribute('aria-expanded', String(gamingShowAll));
@@ -2415,7 +2527,7 @@ function initGamingMonitoringPage() {
     for (const [id, field, other] of [['gamingDateFrom', 'from', 'to'], ['gamingDateTo', 'to', 'from']]) {
         document.getElementById(id).addEventListener('change', (event) => {
             const range = getGamingDateRange();
-            const selection = gamingDateFilters[gamingShowAll ? 'all' : 'weekly'];
+            const selection = gamingDateFilters;
             const value = event.target.value;
             selection[field] = value;
             if (value && (field === 'from' ? value > range[other] : value < range[other])) selection[other] = value;
@@ -2424,10 +2536,30 @@ function initGamingMonitoringPage() {
     }
     keyword.addEventListener('input', refilter);
     for (const filter of [company, source, ...advanced]) filter.addEventListener('change', refilter);
-    for (const button of document.querySelectorAll('[data-gaming-category]')) {
+    for (const button of document.querySelectorAll('#gaming [data-period]')) {
         button.addEventListener('click', () => {
-            gamingCategory = button.dataset.gamingCategory;
-            renderGamingMonitoring();
+            Object.assign(gamingDateFilters, gamingPeriod(getGamingDateRange().max, button.dataset.period));
+            refilter();
+        });
+    }
+    document.getElementById('gamingJump').addEventListener('click', () => {
+        document.getElementById('gamingPreviewTitle').focus();
+    });
+    for (const button of document.querySelectorAll('[data-copy-gaming]')) {
+        button.addEventListener('click', async () => {
+            const report = gamingReport(button.dataset.copyGaming === 'sources');
+            if (!report) return;
+            const status = document.getElementById('gamingCopyStatus');
+            try {
+                await navigator.clipboard.writeText(report);
+                status.textContent = '已複製週報';
+            } catch {
+                const fallback = document.getElementById('gamingFallback');
+                fallback.value = report;
+                fallback.hidden = false;
+                fallback.select();
+                status.textContent = '請手動複製下方文字';
+            }
         });
     }
     for (const button of document.querySelectorAll('[data-gaming-mode]')) {
