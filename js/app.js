@@ -857,13 +857,7 @@ const FINTECH_FOLDER_IDS = new Set(['folder_2', 'folder_5', 'folder_6']);
 const SOFTWORLD_FINTECH_RULE_IDS = new Set(['softworld-fintech-services']);
 const TAIWAN_PAYMENT_PEER_RULE_IDS = new Set(['taiwan-payment-peer-oen']);
 let gamingMode = 'all';
-let gamingShowAll = false;
 const gamingDateFilters = {};
-const gamingSelected = new Set();
-const gamingDrafts = new Map();
-let gamingVisibleEvents = [];
-const gamingExpandedSections = new Set();
-const GAMING_WEEKLY_LIMIT = 12;
 let gamingPage = 1;
 let gamingTopic = '';
 const GAMING_PER_PAGE = 20;
@@ -2175,32 +2169,13 @@ function createGamingArticleCard(news, opened) {
     const title = plainFintechText(news.title);
     const titleLine = gamingTextElement('p', title, 'fintech-card-title');
     const selection = news.event || model.weeklyEvent(news);
-    const needsReview = gamingShowAll && !selection && (news.sourceKind === 'google_news_rss' || !news.excerpt) && !model.isRoutine(news);
+    const needsReview = !selection && (news.sourceKind === 'google_news_rss' || !news.excerpt) && !model.isRoutine(news);
     if (needsReview) titleLine.append(gamingTextElement('small', '　待查證'));
     const date = gamingTextElement('time', news.date, 'fintech-card-date');
     date.dateTime = news.date;
 
     const heading = document.createElement('div');
     heading.className = 'fintech-card-header';
-    if (!gamingShowAll && news.event) {
-        const label = document.createElement('label');
-        const box = document.createElement('input');
-        box.type = 'checkbox';
-        box.checked = gamingSelected.has(news.url);
-        box.setAttribute('aria-label', '加入週報 ' + title);
-        box.addEventListener('change', () => {
-            if (box.checked && selection.reason && !window.confirm(selection.reason + '，已完成查核並確認加入週報？')) {
-                box.checked = false;
-                return;
-            }
-            if (box.checked) gamingSelected.add(news.url);
-            else gamingSelected.delete(news.url);
-            renderGamingPreview();
-        });
-        label.append(box, selection.reason ? ' 確認加入' : ' 加入週報');
-        heading.append(label);
-        if (selection.reason) titleLine.append(gamingTextElement('small', '　備選原因｜' + selection.reason));
-    }
     heading.append(date);
 
     const footer = document.createElement('div');
@@ -2220,21 +2195,6 @@ function createGamingArticleCard(news, opened) {
     const body = document.createElement('div');
     body.className = 'gaming-row-detail-body';
     body.append(gamingTextElement('p', gamingSourceLabel(news)));
-    if (selection) {
-        const checks = {
-            announce: '開發商、發行商、類型、IP 來源、平台及上市計畫',
-            distribution: '代理商、地區、海外上市日、預約量、下載及營運表現',
-            preorder: '預約人數、預計上市日、海外成績。商店預估日請註明「據 App Store 顯示」',
-            launch: '地區、平台、收費模式、雙平台暢銷榜及查詢日期',
-            shutdown: '上市及停運日、營運期間、歷史最高排名、官方說明',
-            recruit: '測試招募期間、資格、市場、平台'
-        };
-        const test = ['test', 'beta'].includes(selection.stage);
-        const fields = test ? '測試起訖日、市場、平台及成果' : checks[selection.stage] || '公告日期、適用對象及原始資料';
-        const facts = [selection.progress, selection.scheduledDay, selection.market].filter(Boolean);
-        if (facts.length) body.append(gamingTextElement('p', facts.join('｜')));
-        body.append(gamingTextElement('p', '待查核｜' + fields));
-    }
     const facts = model.classify(news);
     const eventLabels = facts.events.map(key => model.eventLabels[key]);
     const terms = (news.matchedTerms || []).filter(Boolean);
@@ -2244,11 +2204,9 @@ function createGamingArticleCard(news, opened) {
     if (selection?.verifyFigures) {
         body.append(gamingTextElement('p', '標題數據待核對原文'));
     }
-    if (gamingShowAll) {
-        if (needsReview) body.append(gamingTextElement('p', '目前僅有標題，事件細節請參閱原文。'));
-        const context = [...getGamingCategoryLabels(news), ...eventLabels, ...facts.markets, ...facts.platforms].join('、');
-        if (context) body.append(gamingTextElement('p', '監測分類與標籤｜' + context));
-    }
+    if (needsReview) body.append(gamingTextElement('p', '目前僅有標題，事件細節請參閱原文。'));
+    const context = [...getGamingCategoryLabels(news), ...eventLabels, ...facts.markets, ...facts.platforms].join('、');
+    if (context) body.append(gamingTextElement('p', '監測分類與標籤｜' + context));
     body.append(gamingTextElement('p', '命中詞｜' + (terms.join('、') || getMonitoringRuleIdsForArticle(news).join('、') || '未提供')));
     if (news.sourceFeed) {
         body.append(gamingArticleLink(news.sourceKind === 'google_news_rss' ? 'Google News RSS 查詢' : '官方 RSS 來源', news.sourceFeed));
@@ -2309,85 +2267,6 @@ function gamingReportDate(date) {
     return date.slice(5).replace('-', '/') + '(' + '日一二三四五六'[new Date(date).getUTCDay()] + ')';
 }
 
-function gamingDraft(row) {
-    const event = row.event;
-    if (event.stage === 'preorder' && event.market) {
-        return '《' + event.subject + '》於' + event.market + (/同步/.test(row.title) ? '同步' : '') + '開放預約。';
-    }
-    if (['test', 'beta'].includes(event.stage) && event.scheduledDay && event.scheduledDay > row.date) {
-        return '《' + event.subject + '》預定於 ' + event.scheduledDay + ' 展開' + (event.stage === 'test' ? '封測' : '公測') + '。';
-    }
-    const title = plainFintechText(row.title).replace(/[！!。]+$/, '');
-    return title + (event.verifyFigures ? '（數字待查）' : '') + '。';
-}
-
-function gamingReport(withSources, preview) {
-    const sections = [];
-    const rows = gamingVisibleEvents.filter(row => gamingSelected.has(row.url)).sort((a,b) => a.date.localeCompare(b.date));
-    for (const [key, heading] of [['release', '市場新遊動態'], ['industry', '遊戲產業動態']]) {
-        const group = rows.filter(row => row.event.section === key);
-        if (!group.length) continue;
-        const lines = ['【' + heading + '】'];
-        if (preview) preview.append(gamingTextElement('h4', lines[0]));
-        for (const row of group) {
-            const date = gamingReportDate(row.date);
-            const draft = gamingDrafts.get(row.url) ?? gamingDraft(row);
-            if (preview) {
-                const label = gamingTextElement('label', date);
-                const editor = document.createElement('textarea');
-                editor.rows = 3;
-                editor.style.cssText = 'display:block;width:100%;font:inherit;padding:.6rem;margin:.3rem 0 1rem';
-                editor.value = draft;
-                editor.addEventListener('input', () => {
-                    gamingDrafts.set(row.url, editor.value);
-                    document.getElementById('gamingFallback').hidden = true;
-                    document.getElementById('gamingCopyStatus').textContent = '';
-                });
-                label.append(editor);
-                preview.append(label);
-            }
-            lines.push('- ' + date + ' ' + draft.trim());
-            if (withSources) for (const report of [row, ...row.relatedReports]) {
-                if (safeHttpUrl(report.url) !== '#') lines.push('  ' + (report.source || '來源') + ' ' + report.url);
-            }
-        }
-        sections.push(lines.join('\n'));
-    }
-    return sections.join('\n\n');
-}
-
-function renderGamingPreview() {
-    const preview = document.getElementById('gamingEditors');
-    preview.replaceChildren();
-    gamingReport(false, preview);
-    const count = preview.querySelectorAll('textarea').length;
-    document.getElementById('gamingCount').textContent = '本次篩選已勾選 ' + count + ' 則';
-    document.getElementById('gamingCopyStatus').textContent = count ? '' : '請先勾選事件';
-    document.getElementById('gamingFallback').hidden = true;
-    for (const button of document.querySelectorAll('[data-copy-gaming]')) button.disabled = !count;
-}
-
-function renderGamingWeekly(articles, keyword, company) {
-    gamingVisibleEvents = window.GamingMonitoring.weeklyEvents(articles).filter(article =>
-        gamingMatchesCompany(article, company) && (!keyword
-            || [article, ...article.relatedReports].some(report => gamingSearchText(report).includes(keyword))));
-    renderGamingPreview();
-    for (const section of document.querySelectorAll('[data-gaming-section]')) {
-        const key = section.dataset.gamingSection;
-        const matches = gamingVisibleEvents.filter(row => (row.event.reason ? 'reserve' : row.event.section) === key);
-        section.hidden = key === 'reserve' && !matches.length;
-        const expanded = gamingExpandedSections.has(key);
-        const ready = monitoringDataMode === 'verified';
-        section.querySelector('h3 span').textContent = ready ? matches.length + ' 則' : '';
-        section.querySelector('.gaming-empty').hidden = !ready || matches.length > 0;
-        renderGamingCards(section.querySelector('ul'), expanded ? matches : matches.slice(0, GAMING_WEEKLY_LIMIT));
-        const button = section.querySelector('button');
-        button.hidden = matches.length <= GAMING_WEEKLY_LIMIT;
-        button.setAttribute('aria-expanded', String(expanded));
-        button.textContent = expanded ? '收起' : '展開其餘 ' + (matches.length - GAMING_WEEKLY_LIMIT) + ' 則';
-    }
-}
-
 function gamingFilterState() {
     const value = id => document.getElementById(id)?.value || '';
     return { market: value('gamingMarketFilter'), platform: value('gamingPlatformFilter'), event: value('gamingEventFilter'), content: value('gamingContentFilter') };
@@ -2408,9 +2287,8 @@ function refreshGamingAdvanced(articles) {
 }
 
 function renderGamingMonitoring() {
-    const weekly = document.getElementById('gamingWeekly');
     const allNews = document.getElementById('gamingAllNews');
-    if (!weekly || !allNews) return;
+    if (!allNews) return;
     const range = getGamingDateRange();
     for (const [id, value] of [['gamingDateFrom', range.from], ['gamingDateTo', range.to]]) {
         const input = document.getElementById(id);
@@ -2418,7 +2296,6 @@ function renderGamingMonitoring() {
         input.max = range.max;
         input.value = value;
     }
-    weekly.hidden = gamingShowAll;
     document.getElementById('gamingRange').textContent = '可查日期（台北）' + range.min + ' 至 ' + range.max;
     for (const button of document.querySelectorAll('#gaming [data-period]')) {
         const period = gamingPeriod(range.max, button.dataset.period);
@@ -2426,17 +2303,12 @@ function renderGamingMonitoring() {
         button.classList.toggle('active', active);
         button.setAttribute('aria-pressed', String(active));
     }
-    allNews.hidden = !gamingShowAll;
-    const toggle = document.getElementById('gamingViewToggle');
-    toggle.setAttribute('aria-expanded', String(gamingShowAll));
-    toggle.textContent = gamingShowAll ? '查看本期選題' : '查看全部新聞';
 
     const articles = monitoringNews.filter(article => article.date >= range.from && article.date <= range.to
         && isGamingMonitoringArticle(article));
     const keyword = document.getElementById('gamingKeywordFilter').value.trim().normalize('NFKC').toLowerCase();
     const company = document.getElementById('gamingCompanyFilter').value;
-    if (gamingShowAll) renderGamingAllNews(articles, keyword, company);
-    else renderGamingWeekly(articles, keyword, company);
+    renderGamingAllNews(articles, keyword, company);
 }
 
 function renderGamingAllNews(articles, keyword, company) {
@@ -2505,9 +2377,9 @@ function initGamingCompanyOptions(select) {
 }
 
 function initGamingMonitoringPage() {
-    const toggle = document.getElementById('gamingViewToggle');
-    if (!toggle || toggle.dataset.bound) return;
-    toggle.dataset.bound = 'true';
+    const newsPanel = document.getElementById('gamingAllNews');
+    if (!newsPanel || newsPanel.dataset.bound) return;
+    newsPanel.dataset.bound = 'true';
     const keyword = document.getElementById('gamingKeywordFilter');
     const company = document.getElementById('gamingCompanyFilter');
     const source = document.getElementById('gamingSourceFilter');
@@ -2517,13 +2389,8 @@ function initGamingMonitoringPage() {
     initGamingCompanyOptions(company);
     const refilter = () => {
         gamingPage = 1;
-        gamingExpandedSections.clear();
         renderGamingMonitoring();
     };
-    toggle.addEventListener('click', () => {
-        gamingShowAll = !gamingShowAll;
-        renderGamingMonitoring();
-    });
     for (const [id, field, other] of [['gamingDateFrom', 'from', 'to'], ['gamingDateTo', 'to', 'from']]) {
         document.getElementById(id).addEventListener('change', (event) => {
             const range = getGamingDateRange();
@@ -2542,39 +2409,12 @@ function initGamingMonitoringPage() {
             refilter();
         });
     }
-    document.getElementById('gamingJump').addEventListener('click', () => {
-        document.getElementById('gamingPreviewTitle').focus();
-    });
-    for (const button of document.querySelectorAll('[data-copy-gaming]')) {
-        button.addEventListener('click', async () => {
-            const report = gamingReport(button.dataset.copyGaming === 'sources');
-            if (!report) return;
-            const status = document.getElementById('gamingCopyStatus');
-            try {
-                await navigator.clipboard.writeText(report);
-                status.textContent = '已複製週報';
-            } catch {
-                const fallback = document.getElementById('gamingFallback');
-                fallback.value = report;
-                fallback.hidden = false;
-                fallback.select();
-                status.textContent = '請手動複製下方文字';
-            }
-        });
-    }
     for (const button of document.querySelectorAll('[data-gaming-mode]')) {
         button.addEventListener('click', () => {
             gamingMode = gamingMode === button.dataset.gamingMode ? 'all' : button.dataset.gamingMode;
             gamingTopic = '';
             document.getElementById('gamingEventFilter').value = '';
             refilter();
-        });
-    }
-    for (const section of document.querySelectorAll('[data-gaming-section]')) {
-        section.querySelector('button').addEventListener('click', () => {
-            const key = section.dataset.gamingSection;
-            if (!gamingExpandedSections.delete(key)) gamingExpandedSections.add(key);
-            renderGamingMonitoring();
         });
     }
     clear.addEventListener('click', () => {
